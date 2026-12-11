@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What to cook today</title>
-<meta name="claude:search" content="A meal planner that suggests high-protein, fat-loss friendly Indian and Western dishes for breakfast, lunch, dinner and snacks, today or for a whole week. Dishes are picked to fit daily protein, calorie and fiber targets (supplements included), top-up snacks are suggested when the day falls short, recently cooked ones are kept out so meals don't repeat, foods can be excluded, meals per day and tiffin-packed meals can be set, and a whole-week shopping list with total quantities is built from the plan. Every dish opens a recipe with ingredients and step-by-step method. Like a meal rotation, weekly menu planner or grocery list maker for home cooking.">
+<meta name="claude:search" content="A meal planner that suggests high-protein, fat-loss friendly Indian and Western dishes for breakfast, lunch, dinner and snacks, today or for a whole week. Dishes are picked to fit daily protein, calorie and fiber targets (supplements included), top-up snacks are suggested when the day falls short, recently cooked ones are kept out so meals don't repeat, foods can be excluded, meals per day and tiffin-packed meals can be set, and a whole-week shopping list with total quantities is built from the plan. Every dish opens a recipe with ingredients and step-by-step method, and every meal you cook is kept in a searchable history with the ingredients you actually used. Like a meal rotation, weekly menu planner or grocery list maker for home cooking.">
 <meta name="theme-color" content="#1f4d2e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -64,6 +64,7 @@ section h2.sec{font-size:clamp(26px,3.5vw,36px);margin-bottom:6px}
 .day{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;padding:12px 0;border-top:1px solid var(--line)}
 .day b{font-family:Outfit,sans-serif}
 .day ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px}
+@media(max-width:600px){.day{grid-template-columns:minmax(0,1fr)}}
 .day li span{color:var(--mute);font-size:14px}
 .bars{display:grid;gap:8px;margin-top:8px}
 .bar{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:15px}
@@ -122,6 +123,21 @@ dialog#rdlg::backdrop{background:rgba(10,20,14,.55)}
 .rport{display:flex;justify-content:space-between;align-items:center;gap:8px}.rport label{font-size:14px;color:var(--mute);min-height:40px}.rport input{width:4.5em;min-height:40px}
 #ring{list-style:none;margin:0;padding:0}#ring li{padding:7px 0;border-top:1px solid var(--line)}
 #rsteps{margin:0;padding-left:1.3em}#rsteps li{padding:4px 0 10px}#rsteps li::marker{font-family:Outfit,sans-serif;font-weight:800;color:var(--tom)}
+dialog#ldlg{width:min(640px,calc(100% - 24px));max-height:calc(100% - 24px);border:0;border-radius:22px;padding:0;background:var(--bg);color:var(--ink);overflow:auto}
+dialog#ldlg::backdrop{background:rgba(10,20,14,.55)}
+.lbody{display:grid;gap:12px;padding:18px 20px 22px}
+.lbody label{flex-direction:column;align-items:stretch;gap:6px;font-size:14px;color:var(--mute)}
+.lbody textarea{font:15px/1.6 Inter,system-ui,sans-serif;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);width:100%;resize:vertical}
+.hstats{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:18px}
+.hstats div{min-width:120px}.hstats b{display:block;font-family:Outfit,sans-serif;font-size:clamp(28px,4vw,38px);line-height:1.1;color:var(--tom)}.hstats span{font-size:13px;color:var(--mute)}
+.hents{display:grid;gap:8px}
+.hent{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.hrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px}
+.hrow b{font-weight:600}.hrow span{display:block;font-size:13px;color:var(--mute)}
+.hrow .link{min-height:36px;padding:4px}
+.hent details{margin-top:2px}.hent summary{min-height:32px;font-size:14px;color:var(--mute)}
+.day .hent ul{display:block;list-style:disc;margin:4px 0 6px;padding-left:1.2em;font-size:14px}.hent p{margin:4px 0;font-size:14px}
+.hrow span.tag-ed{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--tur);color:#14201a;margin-left:6px;vertical-align:middle}
 [hidden]{display:none!important}
 footer{border-top:1px solid var(--line)}
 </style>
@@ -185,16 +201,19 @@ footer{border-top:1px solid var(--line)}
  </section>
 
  <section id="p-history" class="band" hidden>
-  <div class="wrap grid2">
-   <div>
-    <h2 class="sec">What was cooked</h2>
-    <p class="lead">The last 30 days. Remove a wrong entry with ×.</p>
-    <div class="hist" id="hist"></div>
+  <div class="wrap">
+   <div class="wkbar">
+    <div><h2 class="sec">Meal history</h2><p class="lead" id="hlead" style="margin:0">Every meal you log is kept here.</p></div>
+    <input type="search" id="hq" placeholder="Search meals, ingredients or notes" aria-label="Search history" style="max-width:340px">
    </div>
-   <div>
-    <h2 class="sec">Variety this month</h2>
-    <p class="lead">Main protein across logged meals.</p>
-    <div class="bars" id="bars"></div>
+   <div class="hstats" id="hstats"></div>
+   <div class="grid2" style="margin-top:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
+    <div><div class="hist" id="hist"></div><button id="hmore" hidden style="margin-top:14px">Show older days</button></div>
+    <div>
+     <h2 class="sec" style="font-size:26px">Variety, last 30 days</h2>
+     <p class="lead">Main protein across logged meals.</p>
+     <div class="bars" id="bars"></div>
+    </div>
    </div>
   </div>
  </section>
@@ -294,6 +313,23 @@ footer{border-top:1px solid var(--line)}
   <div><div class="rport"><h3>Ingredients</h3><label for="rppl">Portions <input type="number" id="rppl" min="1" max="12" step="1"></label></div><ul id="ring"></ul></div>
   <div><h3>Method</h3><ol id="rsteps"></ol></div>
  </div>
+</dialog>
+
+<dialog id="ldlg" aria-labelledby="ltitle">
+ <form id="lform">
+  <div class="rhead"><div><p id="lmeta" class="note" style="margin:0 0 6px"></p><h2 id="ltitle">Save meal</h2></div><button type="button" id="lclose">Cancel</button></div>
+  <div class="lbody">
+   <label for="l-ing">Ingredients used, one per line. Change amounts, swap or delete anything that was different.<textarea id="l-ing" rows="9" spellcheck="false"></textarea></label>
+   <div class="row">
+    <label for="l-p" style="flex:1">Protein (g)<input type="number" id="l-p" min="0" max="200"></label>
+    <label for="l-k" style="flex:1">Calories<input type="number" id="l-k" min="0" max="3000"></label>
+    <label for="l-f" style="flex:1">Fiber (g)<input type="number" id="l-f" min="0" max="80"></label>
+   </div>
+   <p class="note" style="margin:0">Filled in from the recipe's estimates. Adjust them if the changes were big, for example extra paneer or no rice.</p>
+   <label for="l-note">Note (optional)<input type="text" id="l-note" maxlength="200" placeholder="e.g. used less oil, added extra paneer"></label>
+   <div class="row"><button class="go" type="submit" id="lsave">Save meal</button><button type="button" id="lreset">Reset to recipe</button></div>
+  </div>
+ </form>
 </dialog>
 
 <script src="recipes.js"></script>
@@ -669,14 +705,27 @@ function shopText(){
  return"Shopping list for "+fmt(ds[0],{day:"numeric",month:"short"})+" to "+fmt(ds[6],{day:"numeric",month:"short"})+"\n\n"+out.join("\n\n");
 }
 
+let hShow=30;
+const ENTRY_KEYS=[...MEALS,...XL.map(k=>[k,"Top-up"])];
+const labelOf=k=>(ENTRY_KEYS.find(e=>e[0]===k)||["",k])[1];
 function renderHistory(){
- const t=today(),keys=Object.keys(days).filter(d=>daysBetween(d,t)<30&&daysBetween(d,t)>=0).sort().reverse();
- $("hist").innerHTML=keys.length?keys.map(d=>{
-  const items=[...MEALS,...XL.map(k=>[k,"Top-up"])].filter(([k])=>days[d][k]).map(([k,l])=>`<li>${esc(days[d][k].n)} <span>${l}</span> <button class="link" aria-label="Remove ${esc(days[d][k].n)}" data-rm="${d}|${k}">×</button></li>`).join("");
-  return items?`<div class="day"><b>${fmt(d,{weekday:"short",day:"numeric",month:"short"})}</b><ul>${items}</ul></div>`:"";
- }).join(""):`<p class="lead">Nothing logged yet. Tap Cooked it on today's dishes and they will show up here.</p>`;
+ const t=today(),q=$("hq").value.trim().toLowerCase();
+ const all=Object.keys(days).filter(d=>days[d]&&ENTRY_KEYS.some(([k])=>days[d][k]?.id)).sort().reverse();
+ const hit=x=>!q||[x.n,x.note,...(x.ing||[])].some(v=>String(v||"").toLowerCase().includes(q));
+ let total=0,pSum=0;for(const d of all)for(const[k]of ENTRY_KEYS){const x=days[d][k];if(x?.id){total++;pSum+=+x.p||0}}
+ $("hlead").textContent=all.length?`${total} meal${total===1?"":"s"} logged since ${fmt(all[all.length-1],{day:"numeric",month:"long",year:"numeric"})}. Every entry is kept.`:"Every meal you log is kept here.";
+ $("hstats").innerHTML=all.length?[[total,"meals logged"],[all.length,"days with meals logged"],[Math.round(pSum/all.length)+" g","average protein a logged day"]].map(([v,l])=>`<div><b>${esc(v)}</b><span>${l}</span></div>`).join(""):"";
+ const shown=[];
+ for(const d of all){const ents=ENTRY_KEYS.filter(([k])=>days[d][k]?.id&&hit(days[d][k]));if(ents.length)shown.push([d,ents])}
+ $("hist").innerHTML=shown.length?shown.slice(0,hShow).map(([d,ents])=>`<div class="day"><b>${fmt(d,{weekday:"short",day:"numeric",month:"short",year:d.slice(0,4)===t.slice(0,4)?undefined:"numeric"})}</b><div class="hents">${
+  ents.map(([k,l])=>{const x=days[d][k],ing=x.ing||[];
+   return`<div class="hent"><div class="hrow"><div><b>${esc(x.n)}</b>${x.edited?'<span class="tag-ed">edited</span>':""}<span>${l} · ${esc(x.p||0)} g protein · ${esc(x.k||0)} kcal${x.f!=null?" · "+esc(x.f)+" g fiber":""}</span></div><div class="row" style="gap:0 8px"><button class="link" data-ed="${d}|${k}">Edit</button><button class="link" aria-label="Remove ${esc(x.n)}" data-rm="${d}|${k}">Remove</button></div></div>${
+    ing.length||x.note?`<details><summary>Ingredients used${x.note?" and note":""}</summary>${ing.length?`<ul>${ing.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>`:""}${x.note?`<p>Note: ${esc(x.note)}</p>`:""}</details>`:""}</div>`}).join("")}</div></div>`).join("")
+  :`<p class="lead">${q?"No logged meals match that search.":"Nothing logged yet. Tap Cooked it on today's dishes and they will show up here."}</p>`;
+ $("hmore").hidden=shown.length<=hShow;
+ const keys=all.filter(d=>daysBetween(d,t)<30&&daysBetween(d,t)>=0);
  const cnt={};let n=0;
- for(const d of keys)for(const k in days[d]){const x=days[d][k];if(x){cnt[x.t]=(cnt[x.t]||0)+1;n++}}
+ for(const d of keys)for(const[k]of ENTRY_KEYS){const x=days[d][k];if(x?.id){cnt[x.t]=(cnt[x.t]||0)+1;n++}}
  const max=Math.max(1,...Object.values(cnt));
  $("bars").innerHTML=n?TYPES.map(([k,l])=>`<div class="bar"><span>${l}</span><i style="width:${(cnt[k]||0)/max*100}%"></i><b>${cnt[k]||0}</b></div>`).join(""):`<p class="lead">Shows up once meals are logged.</p>`;
 }
@@ -726,7 +775,7 @@ $("meals").addEventListener("click",e=>{
  const b=e.target.closest("button[data-a]");if(!b)return;
  const meal=b.closest("[data-m]").dataset.m,t=today(),s=suggest(meal),a=b.dataset.a;
  if(a==="next"){if(s.planned)swapSlot(t,meal);else{shuffle[meal]=(shuffle[meal]||0)+1;saveLocal();renderToday()}}
- else if(a==="cook"&&s.d){days[t]={...(days[t]||{}),[meal]:{id:s.d.id,n:s.d.n,t:s.d.t,p:s.d.p,k:s.d.k||0,f:s.d.f||0}};writeDay(t);render();toast("Logged "+s.d.n,()=>{const o={...days[t]};delete o[meal];days[t]=o;writeDay(t);render()})}
+ else if(a==="cook"&&s.d){openLog({date:t,key:meal,id:s.d.id,isNew:true})}
  else if(a==="uncook"){const prev=days[t][meal];const o={...days[t]};delete o[meal];days[t]=o;writeDay(t);render();toast("Removed from today",()=>{days[t]={...days[t],[meal]:prev};writeDay(t);render()})}
  else if(a==="hide"&&s.d){const id=s.d.id;S={...S,skip:[...S.skip,id]};writeSettings();render();toast("Hidden "+s.d.n,()=>{S={...S,skip:S.skip.filter(x=>x!==id)};writeSettings();render()})}
 });
@@ -754,6 +803,35 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-rc]");if(!
 $("rclose").addEventListener("click",()=>{const dl=$("rdlg");try{dl.close()}catch(e){dl.removeAttribute("open")}});
 $("rdlg").addEventListener("click",e=>{if(e.target===$("rdlg"))$("rclose").click()});
 $("rppl").addEventListener("input",()=>{if(rId)showRecipe(rId)});
+
+// ---- save meal (new or edit): ingredients and nutrition as actually cooked
+let L=null;
+const closeDlg=dl=>{try{dl.close()}catch(e){dl.removeAttribute("open")}};
+function fillLog(x,d){$("l-ing").value=(x.ing||recipeOf(d).ing).join("\n");$("l-p").value=x.p??d.p??0;$("l-k").value=x.k??d.k??0;$("l-f").value=x.f??d.f??0}
+function openLog(o){
+ const x=o.isNew?{}:(days[o.date]?.[o.key]||{}),d=byId(o.id||x.id)||x;L={...o,id:o.id||x.id};
+ $("ltitle").textContent=(x.n||d.n||"Meal");
+ $("lmeta").textContent=(o.isNew?"Save meal · ":"Edit saved meal · ")+labelOf(o.key)+" · "+fmt(o.date,{weekday:"long",day:"numeric",month:"short"});
+ fillLog(x,d);$("l-note").value=x.note||"";$("lsave").textContent=o.isNew?"Save meal":"Save changes";
+ const dl=$("ldlg");if(!dl.open){try{dl.showModal()}catch(e){dl.setAttribute("open","")}}dl.scrollTop=0;
+}
+$("lclose").addEventListener("click",()=>closeDlg($("ldlg")));
+$("lreset").addEventListener("click",()=>{const d=byId(L?.id);if(d)fillLog({},d)});
+$("lform").addEventListener("submit",e=>{
+ e.preventDefault();if(!L)return;
+ const d=byId(L.id)||days[L.date]?.[L.key]||{},num=(id,mx)=>Math.max(0,Math.min(mx,Math.round(Number($(id).value)||0)));
+ const ing=$("l-ing").value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,40),note=$("l-note").value.trim().slice(0,200);
+ const p=num("l-p",200),k=num("l-k",3000),f=num("l-f",80),base=byId(L.id);
+ // "edited" = differs from the recipe (ingredients or nutrition) or has a note
+ const edited=base?ing.join("|")!==recipeOf(base).ing.map(x=>x.trim()).join("|")||p!==(base.p||0)||k!==(base.k||0)||f!==(base.f||0)||!!note:!!note;
+ const entry={id:L.id,n:d.n,t:d.t,p,k,f,ing,note,edited};
+ const {date,key,isNew}=L,prev=days[date]?.[key];
+ days[date]={...(days[date]||{}),[key]:entry};writeDay(date);closeDlg($("ldlg"));render();
+ toast((isNew?"Saved ":"Updated ")+entry.n,()=>{const o={...days[date]};if(prev)o[key]=prev;else delete o[key];days[date]=o;writeDay(date);render()});
+});
+$("hist").addEventListener("click",e=>{const b=e.target.closest("[data-ed]");if(!b)return;const[d,k]=b.dataset.ed.split("|");openLog({date:d,key:k,isNew:false})});
+$("hq").addEventListener("input",()=>{hShow=30;renderHistory()});
+$("hmore").addEventListener("click",()=>{hShow+=30;renderHistory()});
 
 $("week").addEventListener("click",e=>{const b=e.target.closest("[data-sw]");if(!b)return;const[d,m]=b.dataset.sw.split("|");swapSlot(d,m)});
 $("newplan").addEventListener("click",()=>{
@@ -847,7 +925,7 @@ setInterval(()=>{if(today()!==lastDay){lastDay=today();shuffle={};render()}},600
   if(s.metadata.fromCache&&!s.size)return;
   const o={};for(const d of s.docs)o[d.id]=d.data();
   days=o;saveLocal();render();
-  if(!s.metadata.fromCache){done();if(canWrite)for(const id of Object.keys(o))if(daysBetween(id,today())>180)db.doc("days/"+id).delete().catch(()=>{})}
+  if(!s.metadata.fromCache)done();
  },()=>{clearTimeout(timer);$("sync").textContent="Saved history couldn't load; showing this device's copy."});
 })();
 }

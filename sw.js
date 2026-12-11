@@ -1,5 +1,5 @@
 // Network-first so updates show up right away; falls back to cache when offline.
-const CACHE = 'cooktoday-v3';
+const CACHE = 'cooktoday-v4';
 const ASSETS = ['./', './index.html', './recipes.js', './manifest.json', './icons/icon.svg'];
 
 self.addEventListener('install', e => {
