@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What to cook today</title>
 <meta name="claude:search" content="A meal planner that suggests high-protein, fat-loss friendly Indian and Western dishes for breakfast, lunch, dinner and snacks, today or for a whole week. Dishes are picked to fit a daily protein and calorie target, recently cooked ones are kept out so meals don't repeat, foods can be excluded, meals per day and tiffin-packed meals can be set, and a whole-week shopping list with total quantities is built from the plan. Like a meal rotation, weekly menu planner or grocery list maker for home cooking.">
+<meta name="theme-color" content="#1f4d2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cook Today">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -641,6 +649,10 @@ function go(v){show(v);try{history.replaceState(null,"",v==="today"?location.pat
 for(const v of V)$("v-"+v).addEventListener("click",()=>go(v));
 window.addEventListener("hashchange",()=>show(location.hash.slice(1)));
 show(location.hash.slice(1));
+
+// ---- installable app (GitHub Pages): offline cache, keep saved data
+try{if("serviceWorker" in navigator&&location.protocol.startsWith("http")&&location.hostname.endsWith("github.io"))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
 
 // ---- boot
 loadLocal();render();

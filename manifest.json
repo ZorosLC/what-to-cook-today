@@ -1,0 +1,13 @@
+{
+  "name": "What to cook today",
+  "short_name": "Cook Today",
+  "description": "High-protein meal suggestions, week plan and shopping list",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1f4d2e",
+  "theme_color": "#1f4d2e",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
