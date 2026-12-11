@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What to cook today</title>
-<meta name="claude:search" content="A meal planner that suggests high-protein, fat-loss friendly Indian and Western dishes for breakfast, lunch, dinner and snacks, today or for a whole week. Dishes are picked to fit a daily protein and calorie target, recently cooked ones are kept out so meals don't repeat, foods can be excluded, meals per day and tiffin-packed meals can be set, and a weekly shopping list is built from the plan. Like a meal rotation, weekly menu planner or grocery list maker for home cooking.">
+<meta name="claude:search" content="A meal planner that suggests high-protein, fat-loss friendly Indian and Western dishes for breakfast, lunch, dinner and snacks, today or for a whole week. Dishes are picked to fit a daily protein and calorie target, recently cooked ones are kept out so meals don't repeat, foods can be excluded, meals per day and tiffin-packed meals can be set, and a whole-week shopping list with total quantities is built from the plan. Like a meal rotation, weekly menu planner or grocery list maker for home cooking.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -149,7 +149,8 @@ footer{border-top:1px solid var(--line)}
    <div class="wkbar">
     <div><h2 class="sec">Shopping list</h2><p class="lead" id="shoplead" style="margin:0">From the week plan.</p></div>
     <div class="row">
-     <label for="shopall" style="min-width:0"><input type="checkbox" id="shopall"> Include days already past</label>
+     <label for="s-ppl" style="min-width:0">Portions per meal <input type="number" id="s-ppl" min="1" max="12" step="1" style="width:5em"></label>
+     <label for="shopall" style="min-width:0"><input type="checkbox" id="shopall"> Only meals not cooked yet</label>
      <button id="copy">Copy list</button><button id="clearticks">Untick all</button>
     </div>
    </div>
@@ -349,8 +350,15 @@ const CATS=[
  ["Grains, dals & beans",["moong dal","whole green moong","toor dal","masoor dal","rajma","chickpeas","lobia","roasted chana","besan","sattu","soya chunks","soya granules","oats","poha","rice","brown rice","basmati rice","quinoa","whole-wheat atta","multigrain atta","wholegrain bread","whole-wheat wraps","pita bread","idli batter","dosa batter","makhana"]]
 ];
 const PANTRY=["tamarind","sambar powder","biryani masala","peanuts","peanut butter","chia seeds","sesame seeds","olive oil","soy sauce","mustard","oregano","coconut milk"];
+// rough amount of each ingredient for one portion: [amount, unit]
+const QTY={"chicken":[150,"g"],"chicken breast":[150,"g"],"chicken mince":[120,"g"],"fish":[150,"g"],"prawns":[150,"g"],"tuna":[100,"g"],"eggs":[2,"egg"],
+"paneer":[100,"g"],"curd":[150,"g"],"Greek yogurt":[150,"g"],"milk":[150,"ml"],"tofu":[120,"g"],
+"onion":[1,"onion"],"tomato":[1,"tomato"],"spinach":[100,"g"],"capsicum":[.5,"capsicum"],"cucumber":[.5,"cucumber"],"carrot":[.5,"carrot"],"peas":[50,"g"],"beans":[75,"g"],"broccoli":[100,"g"],"mushrooms":[75,"g"],"zucchini":[.5,"zucchini"],"cauliflower":[200,"g"],"cabbage":[75,"g"],"celery":[1,"stick"],"potato":[1,"potato"],"methi leaves":[.5,"bunch"],"drumstick and mixed veg":[100,"g"],"lettuce":[50,"g"],"avocado":[.5,"avocado"],"banana":[1,"banana"],"berries":[75,"g"],"lemon":[.5,"lemon"],"coriander":[.25,"bunch"],"mint":[.25,"bunch"],"green chilli":[1,"chilli"],"ginger":[10,"g"],"garlic":[3,"clove"],"curry leaves":[1,"sprig"],"edamame":[100,"g"],"moong sprouts":[75,"g"],
+"moong dal":[50,"g"],"whole green moong":[60,"g"],"toor dal":[50,"g"],"masoor dal":[50,"g"],"rajma":[60,"g"],"chickpeas":[60,"g"],"lobia":[60,"g"],"roasted chana":[40,"g"],"besan":[50,"g"],"sattu":[50,"g"],"soya chunks":[50,"g"],"soya granules":[50,"g"],"oats":[50,"g"],"poha":[50,"g"],"rice":[50,"g"],"brown rice":[50,"g"],"basmati rice":[60,"g"],"quinoa":[50,"g"],"whole-wheat atta":[60,"g"],"multigrain atta":[30,"g"],"wholegrain bread":[2,"slice"],"whole-wheat wraps":[1,"wrap"],"pita bread":[1,"pita"],"idli batter":[200,"g"],"dosa batter":[150,"g"],"makhana":[30,"g"]};
+// dishes that use a different amount than the default
+const QO={d1:{eggs:3},d4:{eggs:3},d10:{eggs:1},d13:{eggs:3},d15:{eggs:4},d16:{eggs:1},d27:{eggs:3},d43:{eggs:1},d49:{eggs:5},d63:{eggs:3},d7:{tofu:80},d12:{"whole-wheat atta":40},d40:{paneer:60},d75:{paneer:80},d69:{paneer:80}};
 const COMMON_EX=["prawns","fish","tuna","mushrooms","paneer","tofu","soya","peanuts","eggs","rajma","chickpeas","besan","coconut milk","avocado","brinjal","capsicum"];
-const DEF={types:["veg","egg","chicken","fish"],cuis:["Indian","Western"],veg:[],win:14,skip:[],ex:[],tp:110,tk:1800,meals:4,tif:[],tifWk:true};
+const DEF={types:["veg","egg","chicken","fish"],cuis:["Indian","Western"],veg:[],win:14,skip:[],ex:[],tp:110,tk:1800,meals:4,tif:[],tifWk:true,ppl:1};
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -475,26 +483,39 @@ function renderWeek(){
 }
 
 // ---- shopping
+// whole-week totals: every planned meal of the 7 days × portions; each ingredient's amount per portion from QTY (or a dish override in QO)
 function shopItems(){
  if(!plan)return null;
- const t=today(),all=$("shopall").checked,map={};
+ const left=$("shopall").checked,ppl=Math.max(1,S.ppl||1),map={};
  for(const date of weekDates()){
-  if(!all&&date<t)continue;
-  for(const[m]of activeMeals()){if(days[date]?.[m])continue;const d=byId(plan.slots[date]?.[m]);if(!d)continue;
-   for(const ing of d.i||[]){const k=ing.trim();if(!k)continue;(map[k]=map[k]||[]).push(d.n)}}
+  for(const[m]of activeMeals()){
+   if(left&&days[date]?.[m])continue;
+   const c=days[date]?.[m],d=c?byId(c.id):byId(plan.slots[date]?.[m]);if(!d)continue;
+   for(const ing of d.i||[]){const k=ing.trim();if(!k)continue;
+    const base=QTY[k],ov=QO[d.id]?.[k],e=map[k]=map[k]||{q:0,u:base?base[1]:"",n:0};
+    e.n+=ppl;if(base)e.q+=(ov??base[0])*ppl}}
  }
  return map;
 }
+function amt(e){
+ if(!e.u)return e.n+(e.n>1?" meals' worth":" meal's worth");
+ const q=e.q;
+ if(e.u==="g"||e.u==="ml"){const big=e.u==="g"?"kg":"litre";if(q>=1000)return(Math.ceil(q/100)/10)+" "+big;return Math.max(50,Math.ceil(q/50)*50)+" "+e.u}
+ const n=Math.ceil(q-1e-9),pl={bunch:"bunches",slice:"slices",clove:"cloves",sprig:"sprigs",stick:"sticks"};
+ return pl[e.u]?n+" "+(n===1?e.u:pl[e.u]):String(n);
+}
 function catOf(k){const l=k.toLowerCase();if(PANTRY.some(p=>p.toLowerCase()===l))return"pantry";for(const[c,arr]of CATS)if(arr.some(a=>a.toLowerCase()===l))return c;return"Other"}
 function renderShop(){
+ if(document.activeElement!==$("s-ppl"))$("s-ppl").value=S.ppl||1;
  const map=shopItems();
  if(!map){$("shoplead").textContent="Make a week plan first; the list is built from it.";$("shop").innerHTML="";$("pantry").innerHTML="";return}
  const keys=Object.keys(map);
  const got=new Set(plan.got||[]);
  const groups={};for(const k of keys)(groups[catOf(k)]=groups[catOf(k)]||[]).push(k);
  const left=keys.filter(k=>catOf(k)!=="pantry"&&!got.has(k)).length;
- $("shoplead").textContent=keys.length?`${left} items still to buy for ${$("shopall").checked?"the whole week":"the rest of the week"}. Meals already cooked are left out.`:"Nothing left to buy for this plan.";
- const item=k=>`<label class="${got.has(k)?"got":""}"><input type="checkbox" data-got="${esc(k)}"${got.has(k)?" checked":""}><div>${esc(k)}<span>${map[k].length>1?map[k].length+" dishes":esc(map[k][0])}</span></div></label>`;
+ const dates=weekDates(),ppl=Math.max(1,S.ppl||1);
+ $("shoplead").textContent=keys.length?`Everything needed ${$("shopall").checked?"for the meals not cooked yet":"for the whole week"}, ${fmt(dates[0],{day:"numeric",month:"short"})} to ${fmt(dates[6],{day:"numeric",month:"short"})}, for ${ppl} portion${ppl>1?"s":""} a meal. ${left} items left to buy.`:"Nothing to buy for this plan.";
+ const item=k=>`<label class="${got.has(k)?"got":""}"><input type="checkbox" data-got="${esc(k)}"${got.has(k)?" checked":""}><div>${esc(k)} <b>${esc(amt(map[k]))}</b></div></label>`;
  const block=(c,arr)=>`<div><h3>${esc(c)}</h3>${arr.sort((a,b)=>a.localeCompare(b)).map(item).join("")}</div>`;
  $("shop").innerHTML=[...CATS.map(c=>c[0]),"Other"].filter(c=>groups[c]).map(c=>block(c,groups[c])).join("");
  const pan=(groups.pantry||[]);
@@ -504,8 +525,9 @@ function renderShop(){
 function shopText(){
  const map=shopItems()||{},got=new Set(plan?.got||[]),out=[];
  const groups={};for(const k of Object.keys(map))if(!got.has(k))(groups[catOf(k)]=groups[catOf(k)]||[]).push(k);
- for(const c of [...CATS.map(c=>c[0]),"Other","pantry"])if(groups[c])out.push((c==="pantry"?"Check pantry":c)+":\n"+groups[c].sort().map(k=>"- "+k).join("\n"));
- return"Shopping list\n\n"+out.join("\n\n");
+ for(const c of [...CATS.map(c=>c[0]),"Other","pantry"])if(groups[c])out.push((c==="pantry"?"Check pantry":c)+":\n"+groups[c].sort().map(k=>"- "+k+(c==="pantry"?"":" — "+amt(map[k]))).join("\n"));
+ const ds=weekDates();
+ return"Shopping list for "+fmt(ds[0],{day:"numeric",month:"short"})+" to "+fmt(ds[6],{day:"numeric",month:"short"})+"\n\n"+out.join("\n\n");
 }
 
 function renderHistory(){
@@ -591,6 +613,7 @@ document.addEventListener("change",e=>{
  const c=e.target;
  if(c.dataset.s){const key=c.dataset.s,v=key==="veg"?Number(c.value):c.value;const set=new Set(S[key]);c.checked?set.add(v):set.delete(v);S={...S,[key]:[...set]};writeSettings();renderToday();renderWeek();renderShop()}
  if(c.id==="s-tp"||c.id==="s-tk"){const v=Math.max(0,Math.round(Number(c.value)||0));S={...S,[c.id==="s-tp"?"tp":"tk"]:v};writeSettings();renderToday();renderWeek()}
+ if(c.id==="s-ppl"){const v=Math.max(1,Math.min(12,Math.round(Number(c.value)||1)));c.value=v;S={...S,ppl:v};writeSettings();renderShop()}
  if(c.id==="s-meals"){S={...S,meals:Number(c.value)};writeSettings();render()}
  if(c.id==="s-tifwk"){S={...S,tifWk:c.checked};writeSettings();renderToday();renderWeek()}
  if(c.id==="s-win"){const v=Math.max(3,Math.min(60,Math.round(Number(c.value)||14)));S={...S,win:v};c.value=v;writeSettings();renderToday()}
