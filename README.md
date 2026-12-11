@@ -18,6 +18,15 @@ A single-page meal planner for a high-protein, fat-loss diet with Indian and Wes
   - your own dishes
 - About 80 built-in dishes, each with ingredients and rough protein and calorie estimates.
 
+## Install the app
+
+Open **https://zoroslc.github.io/what-to-cook-today/** on your phone:
+
+- **Android (Chrome):** menu ⋮ → *Install app* or *Add to Home screen*.
+- **iPhone (Safari):** Share → *Add to Home Screen*.
+
+It then opens full-screen like a normal app and works offline. Data is saved on that phone.
+
 ## Running it
 
 It's one file, `index.html`, with no build step. Open it in a browser or host it anywhere static, such as GitHub Pages.
