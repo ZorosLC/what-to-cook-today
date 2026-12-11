@@ -8,8 +8,10 @@ A single-page meal planner for a high-protein, fat-loss diet with Indian and Wes
 - **Week plan:** seven days of meals with no dish repeated in the week. You can swap any slot.
 - **Shopping list:** the total quantity of every ingredient needed for the whole week's plan (for example "chicken 1.2 kg, eggs 18, onion 9"), scaled by the number of portions per meal and grouped by aisle. Items can be ticked off, and *Copy list* copies the list to paste into WhatsApp or a notes app.
 - **No repeats:** a dish cooked in the last *N* days isn't suggested (14 by default). The same protein isn't suggested two days running for a meal.
+- **Top-up snacks:** when the day's meals fall short of the protein or fiber target, Today suggests up to two snacks to close the gap, and the week plan includes them (and the shopping list buys for them).
 - **Settings:**
-  - daily protein and calorie targets
+  - daily protein, calorie and fiber targets
+  - supplements you take every day (whey, psyllium, etc.), counted toward the targets
   - meals per day (2 to 5)
   - which meals are packed as a tiffin (only dishes that travel well), with an option to apply this on weekdays only
   - foods to exclude, matched against ingredients
