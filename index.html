@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What to cook today</title>
-<meta name="claude:search" content="A meal planner that suggests high-protein, fat-loss friendly Indian and Western dishes for breakfast, lunch, dinner and snacks, today or for a whole week. Dishes are picked to fit a daily protein and calorie target, recently cooked ones are kept out so meals don't repeat, foods can be excluded, meals per day and tiffin-packed meals can be set, and a whole-week shopping list with total quantities is built from the plan. Like a meal rotation, weekly menu planner or grocery list maker for home cooking.">
+<meta name="claude:search" content="A meal planner that suggests high-protein, fat-loss friendly Indian and Western dishes for breakfast, lunch, dinner and snacks, today or for a whole week. Dishes are picked to fit a daily protein and calorie target, recently cooked ones are kept out so meals don't repeat, foods can be excluded, meals per day and tiffin-packed meals can be set, and a whole-week shopping list with total quantities is built from the plan. Every dish opens a recipe with ingredients and step-by-step method. Like a meal rotation, weekly menu planner or grocery list maker for home cooking.">
 <meta name="theme-color" content="#1f4d2e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -107,6 +107,16 @@ input[type=search]{min-height:44px;padding:8px 14px;border-radius:999px;border:1
 details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px 10px 18px;border-radius:999px;display:none;align-items:center;gap:10px;max-width:calc(100% - 32px);z-index:5}
 #toast button{min-height:36px;padding:4px 12px;background:var(--tur);border-color:var(--tur);color:#14201a}
+dialog#rdlg{width:min(760px,calc(100% - 24px));max-height:calc(100% - 24px);border:0;border-radius:22px;padding:0;background:var(--bg);color:var(--ink);overflow:auto}
+dialog#rdlg::backdrop{background:rgba(10,20,14,.55)}
+.rhead{position:sticky;top:0;background:var(--leaf);color:var(--leafink);padding:20px 20px 18px;display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+.rhead h2{font-size:clamp(24px,4vw,32px)}.rhead .note{color:var(--tur)}
+.rhead button{background:transparent;color:var(--leafink);border-color:rgba(255,255,255,.4);flex:none}
+.rbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px 28px;padding:18px 20px 24px}
+.rbody h3{font-size:20px;margin:6px 0 8px}
+.rport{display:flex;justify-content:space-between;align-items:center;gap:8px}.rport label{font-size:14px;color:var(--mute);min-height:40px}.rport input{width:4.5em;min-height:40px}
+#ring{list-style:none;margin:0;padding:0}#ring li{padding:7px 0;border-top:1px solid var(--line)}
+#rsteps{margin:0;padding-left:1.3em}#rsteps li{padding:4px 0 10px}#rsteps li::marker{font-family:Outfit,sans-serif;font-weight:800;color:var(--tom)}
 [hidden]{display:none!important}
 footer{border-top:1px solid var(--line)}
 </style>
@@ -253,7 +263,15 @@ footer{border-top:1px solid var(--line)}
 </main>
 <footer class="band"><div class="wrap note">Suggestions stay the same for the day until you tap Another idea. Check with your doctor or dietitian about portion sizes.</div></footer>
 <div id="toast" role="status"><span id="tmsg"></span><button id="tundo">Undo</button></div>
+<dialog id="rdlg" aria-labelledby="rtitle">
+ <div class="rhead"><div><p id="rmeta" class="note" style="margin:0 0 6px"></p><h2 id="rtitle"></h2></div><button id="rclose" aria-label="Close recipe">Close</button></div>
+ <div class="rbody">
+  <div><div class="rport"><h3>Ingredients</h3><label for="rppl">Portions <input type="number" id="rppl" min="1" max="12" step="1"></label></div><ul id="ring"></ul></div>
+  <div><h3>Method</h3><ol id="rsteps"></ol></div>
+ </div>
+</dialog>
 
+<script src="recipes.js"></script>
 <script>
 {
 const MEALS=[["breakfast","Breakfast"],["mid","Mid-morning snack"],["lunch","Lunch"],["snack","Evening snack"],["dinner","Dinner"]];
@@ -351,20 +369,58 @@ const KC=[330,350,380,320,300,420,350,340,360,330,320,400,380,380,380,220,360,38
  180,150,150,140,200,180,200,200,120,180,180,170,190,180];
 const PK="1111111111"+"0110111010"+"1".repeat(23)+"0"+"111"+"00"+"11"+"0"+"1"+"1".repeat(11)+"0"+"1".repeat(8)+"0"+"1".repeat(5);
 const BASE=RAW.map((r,i)=>({id:"d"+i,n:r[0],m:r[1],c:r[2]==="I"?"Indian":"Western",t:r[3],p:r[4],h:r[5],i:r[6].split("|"),k:KC[i]||350,pk:PK[i]!=="0"}));
+// more dishes: [name, meal, cuisine, type, protein g, how, ingredients, kcal, packs well 1/0] — ids continue after RAW
+const MORE=[
+["Paneer paratha with curd","breakfast","I","veg",24,"Whole-wheat paratha stuffed with spiced paneer, cooked with very little ghee.","whole-wheat atta|paneer|onion|green chilli|coriander|curd",420,1],
+["Sprouts and paneer sandwich","breakfast","I","veg",22,"Toasted wholegrain sandwich filled with moong sprouts and paneer.","wholegrain bread|moong sprouts|paneer|onion|tomato|coriander",360,1],
+["Greek yogurt and oats parfait","breakfast","W","veg",22,"Layers of yogurt, toasted oats, banana and seeds.","Greek yogurt|oats|banana|chia seeds|peanuts",340,1],
+["Spinach and mushroom omelette","breakfast","W","egg",21,"Three-egg omelette folded over wilted spinach and mushrooms.","eggs|spinach|mushrooms|onion",280,0],
+["Tofu scramble on toast","breakfast","W","veg",22,"Crumbled tofu cooked with turmeric, peppers and spinach.","tofu|onion|capsicum|spinach|wholegrain bread",330,1],
+["Chicken poha","breakfast","I","chicken",26,"Classic poha with shredded chicken, peas and lemon.","poha|chicken breast|onion|peas|curry leaves|lemon",380,1],
+["Chicken kathi roll","lunch","I","chicken",34,"Tikka-spiced chicken and peppers rolled in whole-wheat rotis.","chicken breast|whole-wheat atta|onion|capsicum|curd|lemon",460,1],
+["Paneer tikka wrap","lunch","I","veg",26,"Charred paneer tikka with lettuce and chutney in a wrap.","paneer|whole-wheat wraps|curd|capsicum|onion|lettuce",450,1],
+["Chana dal lauki with roti","lunch","I","veg",17,"Chana dal cooked with bottle gourd and a ginger tadka.","chana dal|bottle gourd|tomato|ginger|whole-wheat atta",420,1],
+["Goan prawn curry with small rice","lunch","I","fish",28,"Prawns in a tangy, light coconut-tamarind curry.","prawns|onion|tomato|coconut milk|tamarind|garlic|rice",460,1],
+["Chicken Caesar-style salad","lunch","W","chicken",38,"Grilled chicken, crisp lettuce, croutons and a yogurt Caesar dressing.","chicken breast|lettuce|wholegrain bread|Greek yogurt|garlic|lemon",400,1],
+["Chickpea curry quinoa bowl","lunch","W","veg",20,"Spiced chickpeas and spinach over quinoa.","chickpeas|quinoa|spinach|tomato|onion|garlic",470,1],
+["Chicken pasta salad","lunch","W","chicken",32,"Whole-wheat pasta with chicken, crunchy vegetables and yogurt dressing.","chicken breast|pasta|capsicum|cucumber|tomato|Greek yogurt|lemon",480,1],
+["Soya chunk curry with roti","lunch","I","veg",26,"Soya chunks in a light onion-tomato-curd gravy.","soya chunks|onion|tomato|curd|whole-wheat atta",430,1],
+["Chicken saag","dinner","I","chicken",36,"Chicken simmered in a garlicky spinach gravy.","chicken|spinach|onion|tomato|garlic|ginger|green chilli",400,1],
+["Paneer tikka with sautéed vegetables","dinner","I","veg",26,"Grilled paneer tikka over stir-fried peppers and zucchini.","paneer|curd|capsicum|onion|zucchini|lemon",380,1],
+["Fish in tomato-garlic sauce","dinner","W","fish",32,"Fish fillet cooked gently in a quick tomato and garlic sauce.","fish|tomato|garlic|onion|spinach|olive oil",360,0],
+["Egg curry with cauliflower rice","dinner","I","egg",20,"Boiled eggs in masala gravy over jeera cauliflower rice.","eggs|cauliflower|onion|tomato",340,1],
+["Chicken fajita bowl","dinner","W","chicken",35,"Spiced chicken and charred peppers over lettuce with curd.","chicken breast|capsicum|onion|lettuce|curd|lemon",400,1],
+["Tofu bhurji with roti","dinner","I","veg",22,"Crumbled tofu cooked like paneer bhurji.","tofu|onion|tomato|capsicum|whole-wheat atta",360,1],
+["Grilled chicken with cauliflower mash","dinner","W","chicken",38,"Herb chicken with creamy cauliflower mash and green beans.","chicken breast|cauliflower|milk|garlic|beans",380,0],
+["Prawn and vegetable stir-fry","dinner","W","fish",30,"Prawns, broccoli and peppers tossed in soy and garlic.","prawns|broccoli|capsicum|garlic|soy sauce",330,0],
+["Moong dal dhokla","snack","I","veg",12,"Steamed savoury moong dal cake with a mustard-seed tempering.","moong dal|curd|ginger|green chilli|curry leaves",180,1],
+["Egg chaat","snack","I","egg",13,"Chopped boiled eggs with onion, tomato, lemon and chaat masala.","eggs|onion|tomato|lemon|coriander",170,1],
+["Chana chaat","snack","I","veg",10,"Boiled chickpeas tossed with onion, tomato and lemon.","chickpeas|onion|tomato|lemon|green chilli",180,1],
+["Apple with peanut butter","snack","W","veg",7,"Apple slices with a spoon of peanut butter.","apple|peanut butter",200,1],
+["Protein lassi","snack","I","veg",16,"Thick yogurt and milk blended with cardamom.","Greek yogurt|milk",180,0],
+["Cup of chicken soup","snack","W","chicken",15,"A small mug of homemade chicken and vegetable broth.","chicken|carrot|celery|garlic",120,0],
+["Tofu tikka bites","snack","I","veg",12,"Tikka-marinated tofu cubes, air-fried or pan-seared.","tofu|curd|capsicum",150,1],
+["Open paneer cucumber toast","snack","W","veg",14,"Wholegrain toast with green chutney, cucumber and paneer.","paneer|cucumber|wholegrain bread",220,1]
+];
+MORE.forEach((r,j)=>BASE.push({id:"d"+(RAW.length+j),n:r[0],m:r[1],c:r[2]==="I"?"Indian":"Western",t:r[3],p:r[4],h:r[5],i:r[6].split("|"),k:r[7],pk:!!r[8]}));
+const RECIPES=window.RECIPES||[];
+const recipeOf=d=>{const n=Number(String(d.id).slice(1)),r=String(d.id)[0]==="d"&&RECIPES[n];return r?{ing:r[0].split("|"),steps:r[1].split("|")}:{ing:d.i||[],steps:d.h?[d.h]:[]}};
 const CATS=[
  ["Meat, fish & eggs",["chicken","chicken breast","chicken mince","fish","prawns","tuna","eggs"]],
  ["Dairy & tofu",["paneer","curd","Greek yogurt","milk","tofu"]],
- ["Vegetables & fruit",["onion","tomato","spinach","capsicum","cucumber","carrot","peas","beans","broccoli","mushrooms","zucchini","cauliflower","cabbage","celery","potato","methi leaves","drumstick and mixed veg","lettuce","avocado","banana","berries","lemon","coriander","mint","green chilli","ginger","garlic","curry leaves","edamame","moong sprouts"]],
- ["Grains, dals & beans",["moong dal","whole green moong","toor dal","masoor dal","rajma","chickpeas","lobia","roasted chana","besan","sattu","soya chunks","soya granules","oats","poha","rice","brown rice","basmati rice","quinoa","whole-wheat atta","multigrain atta","wholegrain bread","whole-wheat wraps","pita bread","idli batter","dosa batter","makhana"]]
+ ["Vegetables & fruit",["onion","tomato","spinach","capsicum","cucumber","carrot","peas","beans","broccoli","mushrooms","zucchini","cauliflower","cabbage","celery","potato","methi leaves","drumstick and mixed veg","lettuce","avocado","banana","berries","lemon","coriander","mint","green chilli","ginger","garlic","curry leaves","edamame","moong sprouts","bottle gourd","apple"]],
+ ["Grains, dals & beans",["moong dal","whole green moong","toor dal","masoor dal","rajma","chickpeas","lobia","roasted chana","besan","sattu","soya chunks","soya granules","oats","poha","rice","brown rice","basmati rice","quinoa","whole-wheat atta","multigrain atta","wholegrain bread","whole-wheat wraps","pita bread","idli batter","dosa batter","makhana","chana dal","pasta"]]
 ];
 const PANTRY=["tamarind","sambar powder","biryani masala","peanuts","peanut butter","chia seeds","sesame seeds","olive oil","soy sauce","mustard","oregano","coconut milk"];
 // rough amount of each ingredient for one portion: [amount, unit]
 const QTY={"chicken":[150,"g"],"chicken breast":[150,"g"],"chicken mince":[120,"g"],"fish":[150,"g"],"prawns":[150,"g"],"tuna":[100,"g"],"eggs":[2,"egg"],
 "paneer":[100,"g"],"curd":[150,"g"],"Greek yogurt":[150,"g"],"milk":[150,"ml"],"tofu":[120,"g"],
 "onion":[1,"onion"],"tomato":[1,"tomato"],"spinach":[100,"g"],"capsicum":[.5,"capsicum"],"cucumber":[.5,"cucumber"],"carrot":[.5,"carrot"],"peas":[50,"g"],"beans":[75,"g"],"broccoli":[100,"g"],"mushrooms":[75,"g"],"zucchini":[.5,"zucchini"],"cauliflower":[200,"g"],"cabbage":[75,"g"],"celery":[1,"stick"],"potato":[1,"potato"],"methi leaves":[.5,"bunch"],"drumstick and mixed veg":[100,"g"],"lettuce":[50,"g"],"avocado":[.5,"avocado"],"banana":[1,"banana"],"berries":[75,"g"],"lemon":[.5,"lemon"],"coriander":[.25,"bunch"],"mint":[.25,"bunch"],"green chilli":[1,"chilli"],"ginger":[10,"g"],"garlic":[3,"clove"],"curry leaves":[1,"sprig"],"edamame":[100,"g"],"moong sprouts":[75,"g"],
-"moong dal":[50,"g"],"whole green moong":[60,"g"],"toor dal":[50,"g"],"masoor dal":[50,"g"],"rajma":[60,"g"],"chickpeas":[60,"g"],"lobia":[60,"g"],"roasted chana":[40,"g"],"besan":[50,"g"],"sattu":[50,"g"],"soya chunks":[50,"g"],"soya granules":[50,"g"],"oats":[50,"g"],"poha":[50,"g"],"rice":[50,"g"],"brown rice":[50,"g"],"basmati rice":[60,"g"],"quinoa":[50,"g"],"whole-wheat atta":[60,"g"],"multigrain atta":[30,"g"],"wholegrain bread":[2,"slice"],"whole-wheat wraps":[1,"wrap"],"pita bread":[1,"pita"],"idli batter":[200,"g"],"dosa batter":[150,"g"],"makhana":[30,"g"]};
+"moong dal":[50,"g"],"whole green moong":[60,"g"],"toor dal":[50,"g"],"masoor dal":[50,"g"],"rajma":[60,"g"],"chickpeas":[60,"g"],"lobia":[60,"g"],"roasted chana":[40,"g"],"besan":[50,"g"],"sattu":[50,"g"],"soya chunks":[50,"g"],"soya granules":[50,"g"],"oats":[50,"g"],"poha":[50,"g"],"rice":[50,"g"],"brown rice":[50,"g"],"basmati rice":[60,"g"],"quinoa":[50,"g"],"whole-wheat atta":[60,"g"],"multigrain atta":[30,"g"],"wholegrain bread":[2,"slice"],"whole-wheat wraps":[1,"wrap"],"pita bread":[1,"pita"],"idli batter":[200,"g"],"dosa batter":[150,"g"],"makhana":[30,"g"],
+"chana dal":[50,"g"],"bottle gourd":[150,"g"],"pasta":[50,"g"],"apple":[1,"apple"]};
 // dishes that use a different amount than the default
-const QO={d1:{eggs:3},d4:{eggs:3},d10:{eggs:1},d13:{eggs:3},d15:{eggs:4},d16:{eggs:1},d27:{eggs:3},d43:{eggs:1},d49:{eggs:5},d63:{eggs:3},d7:{tofu:80},d12:{"whole-wheat atta":40},d40:{paneer:60},d75:{paneer:80},d69:{paneer:80}};
+const QO={d1:{eggs:3},d4:{eggs:3},d10:{eggs:1},d13:{eggs:3},d15:{eggs:4},d16:{eggs:1},d27:{eggs:3},d43:{eggs:1},d49:{eggs:5},d63:{eggs:3},d7:{tofu:80},d12:{"whole-wheat atta":40},d40:{paneer:60},d75:{paneer:80},d69:{paneer:80},
+d79:{"whole-wheat atta":60,paneer:80},d80:{paneer:60},d82:{eggs:3},d84:{"chicken breast":80},d86:{paneer:100},d90:{"chicken breast":120},d96:{eggs:3},d101:{"moong dal":40},d103:{chickpeas:40},d106:{chicken:60},d107:{tofu:80},d108:{paneer:80}};
 const COMMON_EX=["prawns","fish","tuna","mushrooms","paneer","tofu","soya","peanuts","eggs","rajma","chickpeas","besan","coconut milk","avocado","brinjal","capsicum"];
 const DEF={types:["veg","egg","chicken","fish"],cuis:["Indian","Western"],veg:[],win:14,skip:[],ex:[],tp:110,tk:1800,meals:4,tif:[],tifWk:true,ppl:1};
 
@@ -465,8 +521,8 @@ function renderToday(){
    <h3>${esc(x.n)}</h3>
    <div class="tags"><span class="tag t-${esc(x.t)}">${esc(tlabel(x.t))}</span>${x.c?`<span class="tag">${esc(x.c)}</span>`:""}${x.k?`<span class="tag">about ${esc(x.k)} kcal</span>`:""}${isTiffin(k,t)?`<span class="tag t-egg">Tiffin</span>`:""}</div>
    ${x.h?`<p class="how">${esc(x.h)}</p>`:""}
-   <div class="acts">${s.done?`<button data-a="uncook">Undo</button>`
-    :`<button class="go" data-a="cook">Cooked it</button><button data-a="next">Another idea</button><button class="link" data-a="hide">Never suggest</button>`}</div></article>`}).join("");
+   <div class="acts">${s.done?`<button data-rc="${esc(x.id)}">Recipe</button><button data-a="uncook">Undo</button>`
+    :`<button class="go" data-a="cook">Cooked it</button><button data-rc="${esc(x.id)}">Recipe</button><button data-a="next">Another idea</button><button class="link" data-a="hide">Never suggest</button>`}</div></article>`}).join("");
  $("ptotal").textContent=tot+" g"+(S.tp?" of "+S.tp:"");
  $("ktotal").textContent=kc+(S.tk?" of "+S.tk:"");
  $("pbar").style.width=S.tp?Math.min(100,tot/S.tp*100)+"%":"0";
@@ -485,7 +541,7 @@ function renderWeek(){
   const cells=am.map(([m,l])=>{const c=days[date]?.[m],d=c?(byId(c.id)||c):byId(plan.slots[date]?.[m]);
     if(!d)return`<div class="slot"><small>${l}</small><strong>Nothing fits</strong>${date>=t?`<button class="link sw" data-sw="${date}|${m}">Try again</button>`:""}</div>`;
     list.push(d);
-    return`<div class="slot ${esc(d.t)}${c?" done":""}"><small>${l}${isTiffin(m,date)?" · tiffin":""} · ${esc(d.p)} g</small><strong>${esc(d.n)}</strong>${c?`<small>Cooked</small>`:date>=t?`<button class="link sw" data-sw="${date}|${m}" aria-label="Swap ${l} on ${fmt(date,{weekday:"long"})}">Swap</button>`:""}</div>`}).join("");
+    return`<div class="slot ${esc(d.t)}${c?" done":""}"><small>${l}${isTiffin(m,date)?" · tiffin":""} · ${esc(d.p)} g</small><strong>${esc(d.n)}</strong><div class="row" style="gap:2px 12px"><button class="link sw" data-rc="${esc(d.id)}">Recipe</button>${c?`<small style="align-self:center">Cooked</small>`:date>=t?`<button class="link sw" data-sw="${date}|${m}" aria-label="Swap ${l} on ${fmt(date,{weekday:"long"})}">Swap</button>`:""}</div></div>`}).join("");
   const tt=dayTotals(list);
   return`<div class="wday${date===t?" now":""}"><b>${fmt(date,{weekday:"short"})}<span>${fmt(date,{day:"numeric",month:"short"})}${vday?" · veg day":""}</span><span>${tt.p} g · ${tt.k} kcal</span></b>${cells}</div>`}).join("");
 }
@@ -596,6 +652,31 @@ $("meals").addEventListener("click",e=>{
  else if(a==="uncook"){const prev=days[t][meal];const o={...days[t]};delete o[meal];days[t]=o;writeDay(t);render();toast("Removed from today",()=>{days[t]={...days[t],[meal]:prev};writeDay(t);render()})}
  else if(a==="hide"&&s.d){const id=s.d.id;S={...S,skip:[...S.skip,id]};writeSettings();render();toast("Hidden "+s.d.n,()=>{S={...S,skip:S.skip.filter(x=>x!==id)};writeSettings();render()})}
 });
+// ---- recipe view: scales a leading amount ("150 g", "1/2 onion", "3–4") by portions
+let rId=null;
+function fnum(v){if(Math.abs(v-Math.round(v))<.01)return String(Math.round(v));const w=Math.floor(v),f=v-w,F=[[.25,"1/4"],[1/3,"1/3"],[.5,"1/2"],[2/3,"2/3"],[.75,"3/4"]];const b=F.reduce((a,c)=>Math.abs(c[0]-f)<Math.abs(a[0]-f)?c:a);return(w?w+" ":"")+b[1]}
+function scale(line,n){
+ if(n===1)return line;
+ const m=line.match(/^(\d+(?:\.\d+)?)(?:\/(\d+))?(?:\s*[–-]\s*(\d+))?(\s*)(.*)$/);if(!m)return line;
+ const v=(m[2]?Number(m[1])/Number(m[2]):Number(m[1]))*n,g=/^(g|ml)\b/.test(m[5]);
+ const out=g&&v>=20?String(Math.round(v/5)*5):fnum(v);
+ return out+(m[3]?"–"+fnum(Number(m[3])*n):"")+m[4]+m[5];
+}
+function showRecipe(id){
+ const d=byId(id);if(!d)return;rId=id;
+ const r=recipeOf(d),n=Math.max(1,Number($("rppl").value)||S.ppl||1);
+ $("rtitle").textContent=d.n;
+ $("rmeta").textContent=[tlabel(d.t),d.c,(d.p||0)+" g protein",d.k?"about "+d.k+" kcal":"","per portion"].filter(Boolean).join(" · ");
+ $("ring").innerHTML=r.ing.map(x=>`<li>${esc(scale(x.trim(),n))}</li>`).join("")||"<li>No ingredients listed.</li>";
+ $("rsteps").innerHTML=r.steps.map(x=>`<li>${esc(x.trim())}</li>`).join("")||"<li>No method added yet.</li>";
+ const dl=$("rdlg");if(!dl.open){try{dl.showModal()}catch(e){dl.setAttribute("open","")}}
+ $("rdlg").scrollTop=0;
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-rc]");if(!b)return;$("rppl").value=S.ppl||1;showRecipe(b.dataset.rc)});
+$("rclose").addEventListener("click",()=>{const dl=$("rdlg");try{dl.close()}catch(e){dl.removeAttribute("open")}});
+$("rdlg").addEventListener("click",e=>{if(e.target===$("rdlg"))$("rclose").click()});
+$("rppl").addEventListener("input",()=>{if(rId)showRecipe(rId)});
+
 $("week").addEventListener("click",e=>{const b=e.target.closest("[data-sw]");if(!b)return;const[d,m]=b.dataset.sw.split("|");swapSlot(d,m)});
 $("newplan").addEventListener("click",()=>{
  const prev=plan;plan=makePlan(today());writePlan();render();

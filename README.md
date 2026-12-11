@@ -16,7 +16,7 @@ A single-page meal planner for a high-protein, fat-loss diet with Indian and Wes
   - allowed protein types and cuisines
   - vegetarian weekdays
   - your own dishes
-- About 80 built-in dishes, each with ingredients and rough protein and calorie estimates.
+- About 110 built-in dishes, each with a full recipe (ingredients with quantities that scale by portions, and step-by-step method) plus rough protein and calorie estimates.
 
 ## Install the app
 
