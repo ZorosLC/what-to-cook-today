@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What to cook today</title>
+<meta name="claude:search" content="A meal planner that suggests high-protein, fat-loss friendly Indian and Western dishes for breakfast, lunch, dinner and snacks, today or for a whole week. Dishes are picked to fit a daily protein and calorie target, recently cooked ones are kept out so meals don't repeat, foods can be excluded, meals per day and tiffin-packed meals can be set, and a weekly shopping list is built from the plan. Like a meal rotation, weekly menu planner or grocery list maker for home cooking.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1a13);--ink:light-dark(#14201a,#eef3ec);--mute:light-dark(#5b6b61,#a8b8ad);
+--leaf:light-dark(#1f4d2e,#16301f);--leafink:#f4f8f2;--tur:#f2b705;--tom:light-dark(#d93d22,#ff6a4d);
+--card:light-dark(#f6f8f3,#17261c);--line:light-dark(#dfe6dc,#2a3d30);--chip:light-dark(#ffffff,#0f1a13)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;line-height:1.05;margin:0}
+header{background:var(--leaf);color:var(--leafink)}
+header .wrap{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between}
+h1{font-size:clamp(32px,6vw,52px);font-weight:800}
+#date{color:var(--tur);font-weight:600;margin:0 0 8px}
+#sync{font-size:14px;opacity:.85;margin:10px 0 0}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:transparent;color:var(--leafink);border:1.5px solid rgba(255,255,255,.35)}
+nav button[aria-pressed=true]{background:var(--tur);color:#14201a;border-color:var(--tur)}
+button,select,input{font:inherit;font-size:16px}
+button{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--tur);outline-offset:2px}
+button.go{background:var(--tom);border-color:var(--tom);color:#fff}
+button.link{border:0;background:none;padding:8px 4px;color:var(--mute);text-decoration:underline;font-weight:500}
+.meals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
+.meal{background:var(--card);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--line)}
+.meal .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.meal h2{font-size:15px;font-weight:700;color:var(--mute)}
+.meal h3{font-size:clamp(22px,2.6vw,27px);font-weight:700}
+.pro{font-family:Outfit,sans-serif;font-weight:800;font-size:28px;color:var(--tom);white-space:nowrap}
+.pro small{font-size:14px;font-weight:600;color:var(--mute)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;padding:3px 10px;border-radius:999px;background:var(--chip);border:1px solid var(--line);color:var(--mute)}
+.tag.t-veg{color:#2e7d32;border-color:#2e7d32}.tag.t-egg{color:#b07a00;border-color:#d6a100}.tag.t-chicken,.tag.t-fish{color:var(--tom);border-color:var(--tom)}
+.meal p{margin:0}.how{color:var(--mute);font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;align-items:center}
+.cooked{background:var(--leaf);color:var(--leafink);border-color:var(--leaf)}
+.cooked h2,.cooked .how,.cooked .pro small{color:rgba(244,248,242,.8)}.cooked .pro{color:var(--tur)}
+.cooked .tag{background:transparent;color:var(--leafink);border-color:rgba(255,255,255,.4)}
+.sum{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:baseline;margin-top:22px}
+.big{font-family:Outfit,sans-serif;font-weight:800;font-size:clamp(34px,5vw,48px);color:var(--tom);line-height:1}
+.note{font-size:13px;color:var(--mute)}
+section h2.sec{font-size:clamp(26px,3.5vw,36px);margin-bottom:6px}
+.lead{color:var(--mute);margin:0 0 18px;max-width:68ch}
+.hist{display:grid;gap:10px}
+.day{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.day b{font-family:Outfit,sans-serif}
+.day ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px}
+.day li span{color:var(--mute);font-size:14px}
+.bars{display:grid;gap:8px;margin-top:8px}
+.bar{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:15px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--tur)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px}
+fieldset{border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 16px}
+legend{font-family:Outfit,sans-serif;font-weight:700;padding:0 6px}
+label{display:flex;gap:10px;align-items:center;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--leaf);flex:none}
+input[type=text],input[type=number],select{min-height:44px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row label{min-width:9em}
+.form{display:grid;gap:10px}
+.form label{flex-direction:column;align-items:stretch;gap:4px;font-size:14px;color:var(--mute)}
+.list{list-style:none;padding:0;margin:0}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.list li span{color:var(--mute);font-size:14px}
+input[type=search]{min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);width:100%;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:6px 14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--tom);border-color:var(--tom);color:#fff;text-decoration:line-through}
+.wkbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.week{display:grid;gap:12px}
+.wday{display:grid;grid-template-columns:7em repeat(var(--n,4),minmax(0,1fr));gap:10px;align-items:stretch}
+.goal{min-width:200px}.track{height:10px;border-radius:5px;background:var(--line);margin-top:8px;overflow:hidden}.track i{display:block;height:100%;width:0;background:var(--tom);border-radius:5px}
+.wday>b{font-family:Outfit,sans-serif;font-size:18px;padding-top:10px}
+.wday>b span{display:block;font-family:Inter,sans-serif;font-size:13px;font-weight:500;color:var(--mute)}
+.wday.now>b{color:var(--tom)}
+.slot{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.slot small{color:var(--mute);font-size:13px}
+.slot strong{font-weight:600;font-size:15px;line-height:1.3}
+.slot .sw{align-self:flex-start;min-height:36px;padding:2px 2px;font-size:14px}
+.slot.done{background:var(--leaf);color:var(--leafink);border-color:var(--leaf)}.slot.done small,.slot.done .sw{color:rgba(244,248,242,.8)}
+.slot.veg{border-left:4px solid #2e7d32}.slot.egg{border-left:4px solid #d6a100}.slot.chicken,.slot.fish{border-left:4px solid var(--tom)}
+@media(max-width:760px){.wday{grid-template-columns:repeat(2,minmax(0,1fr))}.wday>b{grid-column:1/-1;padding-top:6px}}
+.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px 28px}
+.shop h3{font-size:20px;margin:0 0 6px}
+.shop label{min-height:40px;border-top:1px solid var(--line);align-items:flex-start;padding-top:9px}
+.shop label span{display:block;color:var(--mute);font-size:13px}
+.shop label.got{color:var(--mute);text-decoration:line-through}
+details{margin-top:18px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px 10px 18px;border-radius:999px;display:none;align-items:center;gap:10px;max-width:calc(100% - 32px);z-index:5}
+#toast button{min-height:36px;padding:4px 12px;background:var(--tur);border-color:var(--tur);color:#14201a}
+[hidden]{display:none!important}
+footer{border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div>
+   <p id="date">Today</p>
+   <h1>What to cook today</h1>
+   <p id="sync">Loading saved history…</p>
+  </div>
+  <nav aria-label="Views">
+   <button id="v-today" aria-pressed="true">Today</button>
+   <button id="v-week" aria-pressed="false">Week</button>
+   <button id="v-shop" aria-pressed="false">Shopping</button>
+   <button id="v-history" aria-pressed="false">History</button>
+   <button id="v-settings" aria-pressed="false">Settings</button>
+  </nav>
+ </div>
+</header>
+
+<main>
+ <section id="p-today" class="band">
+  <div class="wrap">
+   <div class="meals" id="meals"></div>
+   <div class="sum">
+    <div class="goal"><div class="big" id="ptotal">0 g</div><div class="note">protein today vs target (about)</div><div class="track"><i id="pbar"></i></div></div>
+    <div class="goal"><div class="big" id="ktotal" style="color:var(--ink)">0</div><div class="note">kcal today vs target (about)</div><div class="track"><i id="kbar" style="background:var(--ink)"></i></div></div>
+    <div><div class="big" id="pcooked" style="color:var(--leaf)">0 of 4</div><div class="note">meals cooked today</div></div>
+    <p class="note" style="max-width:52ch">Dishes are picked to land near your daily target and anything cooked in the last <b id="win">14</b> days is left out. Protein and calorie figures are rough estimates for one adult portion.</p>
+   </div>
+  </div>
+ </section>
+
+ <section id="p-week" class="band" hidden>
+  <div class="wrap">
+   <div class="wkbar">
+    <div><h2 class="sec">This week's meals</h2><p class="lead" id="wklead" style="margin:0">No dish appears twice in the week.</p></div>
+    <div class="row"><button class="go" id="newplan">Make a new week plan</button><button id="toshop">Shopping list</button></div>
+   </div>
+   <div class="week" id="week"></div>
+  </div>
+ </section>
+
+ <section id="p-shop" class="band" hidden>
+  <div class="wrap">
+   <div class="wkbar">
+    <div><h2 class="sec">Shopping list</h2><p class="lead" id="shoplead" style="margin:0">From the week plan.</p></div>
+    <div class="row">
+     <label for="shopall" style="min-width:0"><input type="checkbox" id="shopall"> Include days already past</label>
+     <button id="copy">Copy list</button><button id="clearticks">Untick all</button>
+    </div>
+   </div>
+   <div class="shop" id="shop"></div>
+   <details><summary id="pantrysum">Probably already in the kitchen</summary><div class="shop" id="pantry" style="margin-top:8px"></div></details>
+  </div>
+ </section>
+
+ <section id="p-history" class="band" hidden>
+  <div class="wrap grid2">
+   <div>
+    <h2 class="sec">What was cooked</h2>
+    <p class="lead">The last 30 days. Remove a wrong entry with ×.</p>
+    <div class="hist" id="hist"></div>
+   </div>
+   <div>
+    <h2 class="sec">Variety this month</h2>
+    <p class="lead">Main protein across logged meals.</p>
+    <div class="bars" id="bars"></div>
+   </div>
+  </div>
+ </section>
+
+ <section id="p-settings" class="band" hidden>
+  <div class="wrap grid2">
+   <div>
+    <h2 class="sec">Diet and rules</h2>
+    <p class="lead">These apply to everyone using this page.</p>
+    <fieldset><legend>Daily nutrition target</legend>
+     <p class="note" style="margin:0 0 6px">Dishes are chosen so the day's meals add up close to these. Leave a box empty to ignore it.</p>
+     <div class="row">
+      <label for="s-tp" style="flex:1;flex-direction:column;align-items:stretch;gap:4px">Protein (g a day)<input type="number" id="s-tp" min="0" max="300" step="5"></label>
+      <label for="s-tk" style="flex:1;flex-direction:column;align-items:stretch;gap:4px">Calories (kcal a day)<input type="number" id="s-tk" min="0" max="5000" step="50"></label>
+     </div>
+    </fieldset>
+    <fieldset><legend>Meals a day</legend>
+     <label for="s-meals" style="max-width:22em"><select id="s-meals">
+      <option value="2">2 · lunch and dinner</option><option value="3">3 · breakfast, lunch, dinner</option>
+      <option value="4">4 · adds an evening snack</option><option value="5">5 · adds a mid-morning snack</option>
+     </select></label>
+    </fieldset>
+    <fieldset><legend>Packed as tiffin</legend>
+     <p class="note" style="margin:0">Only dishes that travel well are suggested for these meals.</p>
+     <div class="row" id="s-tif"></div>
+     <label><input type="checkbox" id="s-tifwk"> Only on weekdays (Mon to Fri)</label>
+    </fieldset>
+    <fieldset><legend>Foods to exclude</legend>
+     <p class="note" style="margin:0 0 10px">Tap a food to leave out every dish that uses it.</p>
+     <div class="chips" id="s-ex"></div>
+     <form class="row" id="exf" style="margin-top:12px;flex-wrap:nowrap">
+      <input type="text" id="ex-in" maxlength="40" placeholder="Another food, e.g. brinjal" aria-label="Another food to exclude">
+      <button type="submit">Exclude</button>
+     </form>
+    </fieldset>
+    <fieldset><legend>Foods allowed</legend><div class="row" id="s-types"></div></fieldset>
+    <fieldset><legend>Cuisines</legend><div class="row" id="s-cuis"></div></fieldset>
+    <fieldset><legend>Vegetarian days</legend><p class="note" style="margin:0">No chicken or fish suggested on these days.</p><div class="row" id="s-veg"></div></fieldset>
+    <fieldset><legend>No repeats for</legend>
+     <label for="s-win" style="max-width:14em">Days <input type="number" id="s-win" min="3" max="60" step="1"></label>
+    </fieldset>
+   </div>
+   <div>
+    <h2 class="sec">Dishes</h2>
+    <p class="lead">Add your own dishes, or bring back ones you hid.</p>
+    <fieldset><legend>Add a dish</legend>
+     <form class="form" id="addf">
+      <label for="a-n">Name<input type="text" id="a-n" required maxlength="60" placeholder="e.g. Lauki chana dal"></label>
+      <div class="row">
+       <label for="a-m" style="flex:1">Meal<select id="a-m"></select></label>
+       <label for="a-t" style="flex:1">Type<select id="a-t"></select></label>
+      </div>
+      <div class="row">
+       <label for="a-c" style="flex:1">Cuisine<select id="a-c"><option>Indian</option><option>Western</option></select></label>
+       <label for="a-p" style="flex:1">Protein (g)<input type="number" id="a-p" min="0" max="100" value="20"></label>
+       <label for="a-k" style="flex:1">Calories (kcal)<input type="number" id="a-k" min="0" max="2000" value="400"></label>
+      </div>
+      <label for="a-pk" style="flex-direction:row;align-items:center;color:var(--ink);font-size:16px"><input type="checkbox" id="a-pk" checked> Packs well in a tiffin</label>
+      <label for="a-i">Ingredients, separated by commas<input type="text" id="a-i" maxlength="200" placeholder="e.g. chana dal, lauki, tomato, ginger"></label>
+      <label for="a-h">How to make it, briefly<input type="text" id="a-h" maxlength="160"></label>
+      <div><button class="go" type="submit">Add dish</button></div>
+     </form>
+     <ul class="list" id="mine"></ul>
+    </fieldset>
+    <fieldset><legend>Hidden dishes</legend><ul class="list" id="hidden"></ul></fieldset>
+    <fieldset><legend>Browse all dishes</legend>
+     <input type="search" id="q" placeholder="Search dishes or ingredients" aria-label="Search dishes">
+     <ul class="list" id="all" style="max-height:420px;overflow:auto;margin-top:8px"></ul>
+    </fieldset>
+   </div>
+  </div>
+ </section>
+</main>
+<footer class="band"><div class="wrap note">Suggestions stay the same for the day until you tap Another idea. Check with your doctor or dietitian about portion sizes.</div></footer>
+<div id="toast" role="status"><span id="tmsg"></span><button id="tundo">Undo</button></div>
+
+<script>
+{
+const MEALS=[["breakfast","Breakfast"],["mid","Mid-morning snack"],["lunch","Lunch"],["snack","Evening snack"],["dinner","Dinner"]];
+const SHARE={breakfast:.25,mid:.08,lunch:.32,snack:.1,dinner:.25};
+const PRESET={2:["lunch","dinner"],3:["breakfast","lunch","dinner"],4:["breakfast","lunch","snack","dinner"],5:["breakfast","mid","lunch","snack","dinner"]};
+const dishMeal=k=>k==="mid"?"snack":k;
+const TYPES=[["veg","Vegetarian"],["egg","Egg"],["chicken","Chicken"],["fish","Fish & prawns"]];
+const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+// [name, meal, cuisine I/W, type, protein g, how, ingredients]
+const RAW=[
+["Moong dal chilla with paneer","breakfast","I","veg",22,"Soaked moong blended into a batter, cooked thin, filled with grated paneer and onion.","moong dal|paneer|onion|green chilli|ginger|coriander"],
+["Egg bhurji with one multigrain roti","breakfast","I","egg",20,"Three eggs scrambled with onion, tomato, green chilli and very little oil.","eggs|onion|tomato|green chilli|multigrain atta"],
+["Paneer bhurji on wholegrain toast","breakfast","I","veg",24,"Crumbled low-fat paneer with capsicum, turmeric and coriander.","paneer|capsicum|onion|coriander|wholegrain bread"],
+["Pesarattu with hung curd","breakfast","I","veg",18,"Green gram dosa with ginger and chilli, served with a bowl of thick curd.","whole green moong|ginger|green chilli|curd"],
+["Masala omelette with sautéed spinach","breakfast","I","egg",20,"Three-egg omelette with onion and coriander, spinach on the side.","eggs|onion|coriander|spinach|garlic"],
+["Idli with sambar and two boiled eggs","breakfast","I","egg",20,"Three idlis, a big bowl of dal-rich sambar, two eggs on the side.","idli batter|toor dal|drumstick and mixed veg|tamarind|sambar powder|eggs"],
+["Sprouts poha","breakfast","I","veg",14,"Poha cooked with moong sprouts, peanuts, peas and lemon.","poha|moong sprouts|peanuts|peas|onion|lemon|curry leaves"],
+["Besan chilla with tofu filling","breakfast","I","veg",21,"Gram-flour pancakes filled with crumbled spiced tofu.","besan|tofu|onion|tomato|coriander"],
+["Soya keema toast","breakfast","I","veg",25,"Minced soya granules cooked like keema, on wholegrain toast.","soya granules|onion|tomato|peas|wholegrain bread"],
+["Oats upma with curd","breakfast","I","veg",15,"Roasted oats with vegetables and mustard seeds, curd on the side.","oats|carrot|beans|onion|curry leaves|curd"],
+["Egg dosa","breakfast","I","egg",18,"Dosa with an egg spread over it while cooking, with tomato chutney.","dosa batter|eggs|onion|tomato"],
+["Chicken keema stuffed roti","breakfast","I","chicken",28,"Lean chicken mince with peas, rolled in a whole-wheat roti.","chicken mince|peas|onion|ginger|garlic|whole-wheat atta"],
+["Sattu paratha with curd","breakfast","I","veg",18,"Thin paratha stuffed with spiced sattu, cooked with a little ghee.","sattu|whole-wheat atta|onion|green chilli|lemon|curd"],
+["Scrambled eggs on toast with spinach","breakfast","W","egg",22,"Two eggs plus whites, soft-scrambled, on wholegrain toast.","eggs|spinach|wholegrain bread|milk"],
+["Overnight oats with Greek yogurt","breakfast","W","veg",24,"Oats soaked in milk and Greek yogurt, topped with berries and seeds.","oats|milk|Greek yogurt|berries|chia seeds"],
+["Egg-white vegetable frittata","breakfast","W","egg",24,"Egg whites and one yolk baked with peppers, onion and mushroom.","eggs|capsicum|onion|mushrooms"],
+["Cottage cheese pancakes","breakfast","W","veg",22,"Paneer or cottage cheese, oats and egg blended and pan-cooked.","paneer|oats|eggs|banana"],
+["Avocado and egg toast","breakfast","W","egg",16,"Mashed avocado on toast with two poached eggs.","avocado|eggs|wholegrain bread|lemon"],
+["Chicken and egg breakfast wrap","breakfast","W","chicken",30,"Shredded chicken and scrambled egg in a whole-wheat wrap.","chicken breast|eggs|whole-wheat wraps|lettuce|tomato"],
+["Protein smoothie bowl","breakfast","W","veg",25,"Banana, milk, Greek yogurt and peanut butter blended thick.","banana|milk|Greek yogurt|peanut butter|chia seeds"],
+["Low-oil chicken curry with roti and salad","lunch","I","chicken",35,"Home-style curry with skinless chicken, two rotis, cucumber salad.","chicken|onion|tomato|ginger|garlic|whole-wheat atta|cucumber"],
+["Dal tadka, small jeera rice and curd","lunch","I","veg",18,"Toor dal with a light tadka, half cup rice, bowl of curd.","toor dal|tomato|garlic|rice|curd"],
+["Rajma with brown rice","lunch","I","veg",17,"Kidney bean curry, small portion of brown rice, onion salad.","rajma|onion|tomato|ginger|brown rice"],
+["Chole with roti and raita","lunch","I","veg",17,"Chickpea curry with less oil, two rotis, cucumber raita.","chickpeas|onion|tomato|whole-wheat atta|curd|cucumber"],
+["Palak paneer with roti","lunch","I","veg",24,"Spinach gravy with low-fat paneer cubes and two rotis.","spinach|paneer|onion|garlic|whole-wheat atta"],
+["Fish curry with small rice","lunch","I","fish",30,"Tangy tomato or mustard fish curry, half cup rice.","fish|tomato|onion|tamarind|rice"],
+["Tandoori chicken with kachumber","lunch","I","chicken",38,"Yogurt-marinated chicken baked or air-fried, big salad.","chicken|curd|lemon|ginger|garlic|cucumber|onion|tomato"],
+["Egg curry with roti","lunch","I","egg",20,"Three boiled eggs in onion-tomato gravy, two rotis.","eggs|onion|tomato|whole-wheat atta"],
+["Soya chunk pulao with raita","lunch","I","veg",26,"Rice cooked with soya chunks and vegetables, more soya than rice.","soya chunks|rice|peas|carrot|onion|curd"],
+["Moong dal khichdi with curd","lunch","I","veg",16,"Moong dal and rice khichdi with vegetables, bowl of curd.","moong dal|rice|carrot|peas|curd"],
+["Lean chicken biryani","lunch","I","chicken",32,"Extra chicken, less rice, cooked with very little ghee, with raita.","chicken|basmati rice|onion|curd|mint|biryani masala"],
+["Methi chicken with roti","lunch","I","chicken",34,"Chicken cooked with fresh fenugreek leaves and yogurt.","chicken|methi leaves|curd|onion|whole-wheat atta"],
+["Lobia curry with roti","lunch","I","veg",15,"Black-eyed beans in onion-tomato masala, two rotis.","lobia|onion|tomato|whole-wheat atta"],
+["Chicken keema matar with roti","lunch","I","chicken",32,"Lean chicken mince with green peas, two rotis.","chicken mince|peas|onion|tomato|whole-wheat atta"],
+["Tofu matar with roti","lunch","I","veg",22,"Firm tofu cubes and peas in a light gravy.","tofu|peas|onion|tomato|whole-wheat atta"],
+["Fish tikka with mint chutney and salad","lunch","I","fish",30,"Marinated fish pieces grilled or pan-seared.","fish|curd|lemon|mint|coriander|cucumber"],
+["Grilled chicken salad bowl","lunch","W","chicken",38,"Grilled breast over greens, chickpeas, tomato and a yogurt dressing.","chicken breast|lettuce|chickpeas|tomato|cucumber|Greek yogurt"],
+["Chicken quinoa bowl","lunch","W","chicken",36,"Quinoa, roast vegetables and sliced chicken with lemon.","chicken breast|quinoa|zucchini|capsicum|lemon"],
+["Tuna salad wrap","lunch","W","fish",30,"Tuna mixed with Greek yogurt and vegetables in a whole-wheat wrap.","tuna|Greek yogurt|whole-wheat wraps|lettuce|onion"],
+["Greek chicken pita","lunch","W","chicken",32,"Oregano-lemon chicken in pita with salad and tzatziki.","chicken breast|pita bread|cucumber|Greek yogurt|tomato|lemon|oregano"],
+["Chickpea and paneer salad","lunch","W","veg",20,"Chickpeas, paneer or feta, cucumber, tomato and olive oil.","chickpeas|paneer|cucumber|tomato|olive oil|lemon"],
+["Chicken burrito bowl","lunch","W","chicken",35,"Spiced chicken, beans, a little rice, salsa and curd.","chicken breast|rajma|rice|tomato|onion|lettuce|curd"],
+["Egg salad sandwich","lunch","W","egg",22,"Chopped eggs with yogurt and mustard on wholegrain bread.","eggs|Greek yogurt|mustard|wholegrain bread|lettuce"],
+["Lentil soup with a boiled egg","lunch","W","egg",20,"Thick red lentil and vegetable soup, egg on the side.","masoor dal|carrot|onion|garlic|tomato|eggs"],
+["Grilled fish with sautéed vegetables","dinner","I","fish",32,"Masala-rubbed fish fillet pan-grilled, beans and carrots on the side.","fish|beans|carrot|lemon|garlic"],
+["Chicken tikka with salad","dinner","I","chicken",36,"Yogurt and spice marinated chicken, grilled, with onion salad.","chicken|curd|lemon|capsicum|onion|cucumber"],
+["Paneer bhurji with one roti","dinner","I","veg",24,"Low-fat paneer scrambled with vegetables.","paneer|onion|tomato|capsicum|whole-wheat atta"],
+["Moong dal soup with paneer cubes","dinner","I","veg",20,"Thin spiced moong dal soup with grilled paneer.","moong dal|paneer|ginger|garlic|lemon"],
+["Chicken clear soup with stir-fried vegetables","dinner","I","chicken",28,"Ginger-garlic chicken broth with shredded chicken.","chicken|ginger|garlic|carrot|beans|cabbage"],
+["Egg-white bhurji with roti","dinner","I","egg",22,"Five egg whites and one yolk with onion and tomato.","eggs|onion|tomato|whole-wheat atta"],
+["Tofu tikka masala","dinner","I","veg",22,"Grilled tofu in a light tomato-yogurt gravy.","tofu|tomato|curd|onion|capsicum"],
+["Light Kerala chicken stew","dinner","I","chicken",30,"Chicken and vegetables in a thin spiced milk stew, little coconut.","chicken|potato|carrot|onion|coconut milk|curry leaves"],
+["Soya keema with roti","dinner","I","veg",28,"Soya granules cooked with peas and masala.","soya granules|peas|onion|tomato|whole-wheat atta"],
+["Prawn masala with salad","dinner","I","fish",30,"Prawns in a dry onion-tomato masala, big salad.","prawns|onion|tomato|garlic|cucumber|lemon"],
+["Dal palak with one roti","dinner","I","veg",16,"Lentils cooked with spinach and garlic tadka.","toor dal|spinach|garlic|whole-wheat atta"],
+["Chicken tikka with cauliflower rice","dinner","I","chicken",36,"Grilled tikka over grated cauliflower stir-fried with jeera.","chicken|curd|cauliflower|lemon|onion"],
+["Baked fish with roast vegetables","dinner","W","fish",34,"Lemon-herb fish fillet baked with peppers and zucchini.","fish|capsicum|zucchini|lemon|garlic|olive oil"],
+["Chicken stir-fry","dinner","W","chicken",34,"Sliced chicken with broccoli, peppers and soy-garlic sauce.","chicken breast|broccoli|capsicum|garlic|soy sauce"],
+["Chicken bolognese with vegetable noodles","dinner","W","chicken",32,"Lean mince tomato sauce over zucchini or a small portion of pasta.","chicken mince|tomato|onion|garlic|zucchini|oregano"],
+["Stuffed peppers with chicken mince","dinner","W","chicken",30,"Bell peppers filled with spiced mince and baked.","capsicum|chicken mince|onion|tomato"],
+["Lentil shepherd's pie","dinner","W","veg",18,"Lentils and vegetables topped with mashed cauliflower and potato.","masoor dal|carrot|peas|cauliflower|potato|onion"],
+["Lemon herb chicken with roast vegetables","dinner","W","chicken",38,"Chicken breast roasted with garlic, lemon and seasonal vegetables.","chicken breast|lemon|garlic|carrot|broccoli|olive oil"],
+["Tofu and vegetable stir-fry","dinner","W","veg",22,"Firm tofu with mixed vegetables and sesame.","tofu|broccoli|capsicum|carrot|soy sauce|sesame seeds"],
+["Vegetable omelette with green salad","dinner","W","egg",20,"Three-egg omelette with mushrooms and peppers.","eggs|mushrooms|capsicum|lettuce|cucumber"],
+["Chicken vegetable soup","dinner","W","chicken",28,"Chunky soup with chicken, carrots, celery and beans.","chicken|carrot|celery|beans|onion"],
+["Roasted chana","snack","I","veg",10,"A small bowl of roasted Bengal gram.","roasted chana"],
+["Two boiled eggs with pepper","snack","I","egg",12,"Boiled eggs with salt, pepper and chaat masala.","eggs"],
+["Sprouts chaat","snack","I","veg",9,"Moong sprouts with onion, tomato, lemon and chaat masala.","moong sprouts|onion|tomato|lemon"],
+["Hung curd dip with vegetable sticks","snack","I","veg",10,"Thick curd with garlic and herbs, carrot and cucumber sticks.","curd|garlic|carrot|cucumber"],
+["Paneer tikka bites","snack","I","veg",14,"Low-fat paneer cubes marinated and grilled.","paneer|curd|capsicum"],
+["Chicken tikka bites","snack","I","chicken",20,"A small plate of leftover or fresh grilled tikka.","chicken|curd|lemon"],
+["Soya chunks chaat","snack","I","veg",18,"Boiled soya chunks tossed with onion, tomato and lemon.","soya chunks|onion|tomato|lemon"],
+["Roasted makhana with peanuts","snack","I","veg",8,"Fox nuts and peanuts dry-roasted with a pinch of salt.","makhana|peanuts"],
+["Protein chaas","snack","I","veg",15,"Buttermilk with roasted jeera, blended with extra curd.","curd|mint"],
+["Greek yogurt with berries","snack","W","veg",15,"A bowl of plain Greek yogurt with fruit.","Greek yogurt|berries"],
+["Cottage cheese and cucumber","snack","W","veg",14,"Paneer or cottage cheese with cucumber slices and pepper.","paneer|cucumber"],
+["Tuna cucumber bites","snack","W","fish",18,"Tuna mixed with yogurt on cucumber rounds.","tuna|Greek yogurt|cucumber"],
+["Edamame with chilli salt","snack","W","veg",11,"Steamed edamame pods with chilli and salt.","edamame"],
+["Egg muffins","snack","W","egg",14,"Eggs whisked with vegetables, baked in a muffin tray.","eggs|spinach|capsicum|onion"]
+];
+// approximate kcal per portion, and whether it packs well in a tiffin (1) — same order as RAW
+const KC=[330,350,380,320,300,420,350,340,360,330,320,400,380,380,380,220,360,380,430,400,
+ 480,460,470,480,460,450,420,440,480,430,520,460,420,480,430,380,420,500,420,470,400,520,420,380,
+ 380,400,400,340,300,330,380,420,420,360,380,380,400,420,440,380,420,430,380,340,320,
+ 180,150,150,140,200,180,200,200,120,180,180,170,190,180];
+const PK="1111111111"+"0110111010"+"1".repeat(23)+"0"+"111"+"00"+"11"+"0"+"1"+"1".repeat(11)+"0"+"1".repeat(8)+"0"+"1".repeat(5);
+const BASE=RAW.map((r,i)=>({id:"d"+i,n:r[0],m:r[1],c:r[2]==="I"?"Indian":"Western",t:r[3],p:r[4],h:r[5],i:r[6].split("|"),k:KC[i]||350,pk:PK[i]!=="0"}));
+const CATS=[
+ ["Meat, fish & eggs",["chicken","chicken breast","chicken mince","fish","prawns","tuna","eggs"]],
+ ["Dairy & tofu",["paneer","curd","Greek yogurt","milk","tofu"]],
+ ["Vegetables & fruit",["onion","tomato","spinach","capsicum","cucumber","carrot","peas","beans","broccoli","mushrooms","zucchini","cauliflower","cabbage","celery","potato","methi leaves","drumstick and mixed veg","lettuce","avocado","banana","berries","lemon","coriander","mint","green chilli","ginger","garlic","curry leaves","edamame","moong sprouts"]],
+ ["Grains, dals & beans",["moong dal","whole green moong","toor dal","masoor dal","rajma","chickpeas","lobia","roasted chana","besan","sattu","soya chunks","soya granules","oats","poha","rice","brown rice","basmati rice","quinoa","whole-wheat atta","multigrain atta","wholegrain bread","whole-wheat wraps","pita bread","idli batter","dosa batter","makhana"]]
+];
+const PANTRY=["tamarind","sambar powder","biryani masala","peanuts","peanut butter","chia seeds","sesame seeds","olive oil","soy sauce","mustard","oregano","coconut milk"];
+const COMMON_EX=["prawns","fish","tuna","mushrooms","paneer","tofu","soya","peanuts","eggs","rajma","chickpeas","besan","coconut milk","avocado","brinjal","capsicum"];
+const DEF={types:["veg","egg","chicken","fish"],cuis:["Indian","Western"],veg:[],win:14,skip:[],ex:[],tp:110,tk:1800,meals:4,tif:[],tifWk:true};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date());
+const daysBetween=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const fmt=(s,o)=>parse(s).toLocaleDateString(undefined,o);
+
+let S={...DEF},days={},mine=[],shuffle={},plan=null;
+let db=null,ready=false,canWrite=true;
+
+const LS="cookplan-v1";
+function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LS)||"null");if(o){S={...DEF,...o.S};days=o.days||{};mine=o.mine||[];plan=o.plan||null}const sh=JSON.parse(localStorage.getItem(LS+"-sh")||"null");if(sh&&sh.d===today())shuffle=sh.s||{}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({S,days,mine,plan}));localStorage.setItem(LS+"-sh",JSON.stringify({d:today(),s:shuffle}))}catch(e){}}
+
+const allDishes=()=>BASE.concat(mine);
+const byId=id=>allDishes().find(d=>d.id===id);
+const excluded=d=>S.ex.some(w=>{w=w.toLowerCase();return d.n.toLowerCase().includes(w)||(d.i||[]).some(x=>x.toLowerCase().includes(w))});
+const activeMeals=()=>{const a=PRESET[S.meals]||PRESET[4];return MEALS.filter(([k])=>a.includes(k))};
+const isTiffin=(meal,date)=>S.tif.includes(meal)&&!(S.tifWk&&[0,6].includes(parse(date).getDay()));
+const allowed=(d,date,meal)=>S.types.includes(d.t)&&S.cuis.includes(d.c)&&!S.skip.includes(d.id)&&!excluded(d)&&!(S.veg.includes(parse(date).getDay())&&(d.t==="chicken"||d.t==="fish"))&&!(meal&&isTiffin(meal,date)&&d.pk===false);
+// per-meal slice of the daily target, shared out across the meals in use
+function mealTarget(meal){const am=activeMeals(),sum=am.reduce((s,[k])=>s+SHARE[k],0)||1,f=SHARE[meal]/sum;return{p:(S.tp||0)*f,k:(S.tk||0)*f}}
+function fit(d,meal){const t=mealTarget(meal);let s=0;if(S.tp)s+=30-Math.min(30,Math.abs((d.p||0)-t.p)*1.2);if(S.tk)s+=30-Math.min(30,Math.abs((d.k||0)-t.k)/8);return s}
+const dayTotals=list=>list.reduce((a,d)=>({p:a.p+(d?.p||0),k:a.k+(d?.k||0)}),{p:0,k:0});
+function lastCooked(){const m={};for(const d of Object.keys(days))for(const k in days[d]){const x=days[d][k];if(x&&x.id&&(!m[x.id]||m[x.id]<d))m[x.id]=d}return m}
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+
+// candidates for a meal on a date, scored: long-unused first, different protein from prevType
+function pool(meal,date,prevType){
+ const lc=lastCooked();
+ return allDishes().filter(d=>d.m===dishMeal(meal)&&allowed(d,date,meal)&&!(lc[d.id]&&lc[d.id]<date&&daysBetween(lc[d.id],date)<S.win))
+  .map(d=>({d,w:(lc[d.id]?Math.min(daysBetween(lc[d.id],date),60):90)+(d.t===prevType?0:25)+fit(d,meal)}));
+}
+const prevTypeOf=(meal,date)=>{const y=addDays(date,-1);return days[y]?.[meal]?.t||byId(plan?.slots?.[y]?.[meal])?.t};
+
+// ---- week plan
+function weekDates(){if(!plan)return[];return Array.from({length:7},(_,i)=>addDays(plan.start,i))}
+const planCovers=d=>plan&&d>=plan.start&&d<=addDays(plan.start,6);
+function makePlan(start){
+ const seed=String(Date.now()),slots={},used=new Set();
+ for(let i=0;i<7;i++){
+  const date=addDays(start,i);slots[date]={};
+  for(const[m]of activeMeals()){
+   const y=addDays(date,-1),pt=slots[y]?.[m]?byId(slots[y][m])?.t:days[y]?.[m]?.t;
+   let P=pool(m,date,pt).filter(x=>!used.has(x.d.id));
+   if(!P.length){const near=new Set([...Object.values(slots[date]),...Object.values(slots[y]||{})]);P=pool(m,date,pt).filter(x=>!near.has(x.d.id))}
+   if(!P.length)continue;
+   P.sort((a,b)=>(b.w+hash(b.d.id+seed)%40)-(a.w+hash(a.d.id+seed)%40));
+   slots[date][m]=P[0].d.id;used.add(P[0].d.id);
+  }
+ }
+ return{start,slots,got:[]};
+}
+function swapSlot(date,meal){
+ const inPlan=new Set();for(const d in plan.slots)for(const m in plan.slots[d])inPlan.add(plan.slots[d][m]);
+ let P=pool(meal,date,prevTypeOf(meal,date)).filter(x=>!inPlan.has(x.d.id));
+ if(!P.length)P=pool(meal,date).filter(x=>x.d.id!==plan.slots[date]?.[meal]);
+ if(!P.length){toast("No other dish fits the rules for this slot");return false}
+ const pick=P[Math.floor(Math.random()*Math.min(P.length,6))]||P[0];
+ P.sort((a,b)=>b.w-a.w);
+ const prev=plan.slots[date]?.[meal];
+ plan={...plan,slots:{...plan.slots,[date]:{...plan.slots[date],[meal]:pick.d.id}}};
+ writePlan();render();
+ toast("Swapped in "+pick.d.n,()=>{plan={...plan,slots:{...plan.slots,[date]:{...plan.slots[date],[meal]:prev}}};writePlan();render()});
+ return true;
+}
+
+// ---- today
+function suggest(meal){
+ const date=today(),done=days[date]?.[meal];
+ if(done)return{done:true,d:byId(done.id)||{id:done.id,n:done.n,t:done.t,p:done.p,c:"",h:""}};
+ if(planCovers(date)){const d=byId(plan.slots[date]?.[meal]);if(d&&allowed(d,date,meal))return{d,planned:true}}
+ const used=new Set(MEALS.map(([k])=>k!==meal&&(days[date]?.[k]?.id)).filter(Boolean));
+ let P=pool(meal,date,prevTypeOf(meal,date)).filter(x=>!used.has(x.d.id));
+ if(!P.length)return{none:true};
+ P.sort((a,b)=>b.w-a.w||hash(a.d.id+date)-hash(b.d.id+date));
+ P=P.slice(0,Math.max(6,Math.ceil(P.length/2)));
+ P.sort((a,b)=>hash(a.d.id+date+meal)-hash(b.d.id+date+meal));
+ return{d:P[(shuffle[meal]||0)%P.length].d};
+}
+const tlabel=t=>(TYPES.find(x=>x[0]===t)||["",t])[1];
+function renderToday(){
+ const d=new Date();
+ $("date").textContent=d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})+(S.veg.includes(d.getDay())?" · vegetarian day":"");
+ $("win").textContent=S.win;
+ let tot=0,kc=0,cooked=0;const am=activeMeals(),t=today();
+ $("meals").innerHTML=am.map(([k,label])=>{
+  const s=suggest(k);
+  if(s.none)return`<article class="meal"><div class="top"><h2>${label}</h2></div><h3>Nothing left to suggest</h3><p class="how">Every matching dish was cooked recently or is excluded. Shorten the no-repeat days or allow more foods in Settings.</p></article>`;
+  const x=s.d;tot+=x.p||0;kc+=x.k||0;if(s.done)cooked++;
+  return`<article class="meal${s.done?" cooked":""}" data-m="${k}">
+   <div class="top"><h2>${label}${s.done?" · cooked":s.planned?" · planned":""}</h2><div class="pro">${esc(x.p)}<small> g protein</small></div></div>
+   <h3>${esc(x.n)}</h3>
+   <div class="tags"><span class="tag t-${esc(x.t)}">${esc(tlabel(x.t))}</span>${x.c?`<span class="tag">${esc(x.c)}</span>`:""}${x.k?`<span class="tag">about ${esc(x.k)} kcal</span>`:""}${isTiffin(k,t)?`<span class="tag t-egg">Tiffin</span>`:""}</div>
+   ${x.h?`<p class="how">${esc(x.h)}</p>`:""}
+   <div class="acts">${s.done?`<button data-a="uncook">Undo</button>`
+    :`<button class="go" data-a="cook">Cooked it</button><button data-a="next">Another idea</button><button class="link" data-a="hide">Never suggest</button>`}</div></article>`}).join("");
+ $("ptotal").textContent=tot+" g"+(S.tp?" of "+S.tp:"");
+ $("ktotal").textContent=kc+(S.tk?" of "+S.tk:"");
+ $("pbar").style.width=S.tp?Math.min(100,tot/S.tp*100)+"%":"0";
+ $("kbar").style.width=S.tk?Math.min(100,kc/S.tk*100)+"%":"0";
+ $("pcooked").textContent=cooked+" of "+am.length;
+}
+
+function renderWeek(){
+ const t=today();
+ if(!plan){$("wklead").textContent="No plan yet. Make one and every meal for seven days is filled in, with no dish twice.";$("week").innerHTML="";return}
+ const dates=weekDates();
+ $("wklead").textContent=`${fmt(dates[0],{day:"numeric",month:"short"})} to ${fmt(dates[6],{day:"numeric",month:"short"})}. No dish appears twice in the week. Tap Swap to change one.`;
+ const am=activeMeals();$("week").style.setProperty("--n",am.length);
+ $("week").innerHTML=dates.map(date=>{
+  const vday=S.veg.includes(parse(date).getDay()),list=[];
+  const cells=am.map(([m,l])=>{const c=days[date]?.[m],d=c?(byId(c.id)||c):byId(plan.slots[date]?.[m]);
+    if(!d)return`<div class="slot"><small>${l}</small><strong>Nothing fits</strong>${date>=t?`<button class="link sw" data-sw="${date}|${m}">Try again</button>`:""}</div>`;
+    list.push(d);
+    return`<div class="slot ${esc(d.t)}${c?" done":""}"><small>${l}${isTiffin(m,date)?" · tiffin":""} · ${esc(d.p)} g</small><strong>${esc(d.n)}</strong>${c?`<small>Cooked</small>`:date>=t?`<button class="link sw" data-sw="${date}|${m}" aria-label="Swap ${l} on ${fmt(date,{weekday:"long"})}">Swap</button>`:""}</div>`}).join("");
+  const tt=dayTotals(list);
+  return`<div class="wday${date===t?" now":""}"><b>${fmt(date,{weekday:"short"})}<span>${fmt(date,{day:"numeric",month:"short"})}${vday?" · veg day":""}</span><span>${tt.p} g · ${tt.k} kcal</span></b>${cells}</div>`}).join("");
+}
+
+// ---- shopping
+function shopItems(){
+ if(!plan)return null;
+ const t=today(),all=$("shopall").checked,map={};
+ for(const date of weekDates()){
+  if(!all&&date<t)continue;
+  for(const[m]of activeMeals()){if(days[date]?.[m])continue;const d=byId(plan.slots[date]?.[m]);if(!d)continue;
+   for(const ing of d.i||[]){const k=ing.trim();if(!k)continue;(map[k]=map[k]||[]).push(d.n)}}
+ }
+ return map;
+}
+function catOf(k){const l=k.toLowerCase();if(PANTRY.some(p=>p.toLowerCase()===l))return"pantry";for(const[c,arr]of CATS)if(arr.some(a=>a.toLowerCase()===l))return c;return"Other"}
+function renderShop(){
+ const map=shopItems();
+ if(!map){$("shoplead").textContent="Make a week plan first; the list is built from it.";$("shop").innerHTML="";$("pantry").innerHTML="";return}
+ const keys=Object.keys(map);
+ const got=new Set(plan.got||[]);
+ const groups={};for(const k of keys)(groups[catOf(k)]=groups[catOf(k)]||[]).push(k);
+ const left=keys.filter(k=>catOf(k)!=="pantry"&&!got.has(k)).length;
+ $("shoplead").textContent=keys.length?`${left} items still to buy for ${$("shopall").checked?"the whole week":"the rest of the week"}. Meals already cooked are left out.`:"Nothing left to buy for this plan.";
+ const item=k=>`<label class="${got.has(k)?"got":""}"><input type="checkbox" data-got="${esc(k)}"${got.has(k)?" checked":""}><div>${esc(k)}<span>${map[k].length>1?map[k].length+" dishes":esc(map[k][0])}</span></div></label>`;
+ const block=(c,arr)=>`<div><h3>${esc(c)}</h3>${arr.sort((a,b)=>a.localeCompare(b)).map(item).join("")}</div>`;
+ $("shop").innerHTML=[...CATS.map(c=>c[0]),"Other"].filter(c=>groups[c]).map(c=>block(c,groups[c])).join("");
+ const pan=(groups.pantry||[]);
+ $("pantrysum").textContent=`Probably already in the kitchen (${pan.length})`;
+ $("pantry").innerHTML=pan.length?block("Pantry",pan):"";
+}
+function shopText(){
+ const map=shopItems()||{},got=new Set(plan?.got||[]),out=[];
+ const groups={};for(const k of Object.keys(map))if(!got.has(k))(groups[catOf(k)]=groups[catOf(k)]||[]).push(k);
+ for(const c of [...CATS.map(c=>c[0]),"Other","pantry"])if(groups[c])out.push((c==="pantry"?"Check pantry":c)+":\n"+groups[c].sort().map(k=>"- "+k).join("\n"));
+ return"Shopping list\n\n"+out.join("\n\n");
+}
+
+function renderHistory(){
+ const t=today(),keys=Object.keys(days).filter(d=>daysBetween(d,t)<30&&daysBetween(d,t)>=0).sort().reverse();
+ $("hist").innerHTML=keys.length?keys.map(d=>{
+  const items=MEALS.filter(([k])=>days[d][k]).map(([k,l])=>`<li>${esc(days[d][k].n)} <span>${l}</span> <button class="link" aria-label="Remove ${esc(days[d][k].n)}" data-rm="${d}|${k}">×</button></li>`).join("");
+  return items?`<div class="day"><b>${fmt(d,{weekday:"short",day:"numeric",month:"short"})}</b><ul>${items}</ul></div>`:"";
+ }).join(""):`<p class="lead">Nothing logged yet. Tap Cooked it on today's dishes and they will show up here.</p>`;
+ const cnt={};let n=0;
+ for(const d of keys)for(const k in days[d]){const x=days[d][k];if(x){cnt[x.t]=(cnt[x.t]||0)+1;n++}}
+ const max=Math.max(1,...Object.values(cnt));
+ $("bars").innerHTML=n?TYPES.map(([k,l])=>`<div class="bar"><span>${l}</span><i style="width:${(cnt[k]||0)/max*100}%"></i><b>${cnt[k]||0}</b></div>`).join(""):`<p class="lead">Shows up once meals are logged.</p>`;
+}
+
+function renderSettings(){
+ const chk=(id,v,l,on)=>`<label><input type="checkbox" data-s="${id}" value="${v}"${on?" checked":""}>${l}</label>`;
+ $("s-types").innerHTML=TYPES.map(([k,l])=>chk("types",k,l,S.types.includes(k))).join("");
+ $("s-cuis").innerHTML=["Indian","Western"].map(c=>chk("cuis",c,c,S.cuis.includes(c))).join("");
+ $("s-veg").innerHTML=DAYS.map((d,i)=>chk("veg",i,d,S.veg.includes(i))).join("");
+ const exs=[...new Set([...COMMON_EX,...S.ex])];
+ $("s-ex").innerHTML=exs.map(w=>`<button class="chip" data-ex="${esc(w)}" aria-pressed="${S.ex.includes(w)}">${esc(w)}</button>`).join("");
+ if(document.activeElement!==$("s-win"))$("s-win").value=S.win;
+ if(document.activeElement!==$("s-tp"))$("s-tp").value=S.tp||"";
+ if(document.activeElement!==$("s-tk"))$("s-tk").value=S.tk||"";
+ $("s-meals").value=String(S.meals);
+ $("s-tif").innerHTML=activeMeals().map(([k,l])=>chk("tif",k,l,S.tif.includes(k))).join("");
+ $("s-tifwk").checked=!!S.tifWk;
+ $("mine").innerHTML=mine.map(d=>`<li><div>${esc(d.n)} <span>${esc(d.m)} · ${esc(d.p)} g</span></div><button class="link" data-del="${esc(d.id)}">Remove</button></li>`).join("");
+ const hid=allDishes().filter(d=>S.skip.includes(d.id));
+ $("hidden").innerHTML=hid.length?hid.map(d=>`<li><div>${esc(d.n)}</div><button class="link" data-unhide="${esc(d.id)}">Bring back</button></li>`).join(""):`<li><span>None hidden.</span></li>`;
+ renderAll();
+}
+function renderAll(){
+ const q=$("q").value.trim().toLowerCase(),lc=lastCooked();
+ const list=allDishes().filter(d=>!q||d.n.toLowerCase().includes(q)||(d.i||[]).some(x=>x.toLowerCase().includes(q)));
+ $("all").innerHTML=list.map(d=>`<li><div>${esc(d.n)} <span>${esc(d.m)} · ${esc(d.p)} g${excluded(d)?" · excluded":""}${lc[d.id]?" · last "+fmt(lc[d.id],{day:"numeric",month:"short"}):""}</span></div></li>`).join("");
+}
+function render(){renderToday();renderWeek();renderShop();renderHistory();renderSettings()}
+
+// ---- persistence
+function fail(e){if(e&&e.code==="invalid_argument"){canWrite=false;$("sync").textContent="You can view this plan, but only invited family can make changes."}else if(e&&e.code==="quota_exceeded"){$("sync").textContent="Storage is full; older history needs clearing."}}
+async function writeDay(d){saveLocal();if(!db||!canWrite)return;try{const v=days[d];if(v&&Object.keys(v).length)await db.doc("days/"+d).set(v);else await db.doc("days/"+d).delete()}catch(e){fail(e)}}
+async function writeSettings(){saveLocal();if(!db||!canWrite)return;try{await db.doc("settings/main").set(S)}catch(e){fail(e)}}
+let planBusy=false,planAgain=false;
+async function writePlan(){saveLocal();if(!db||!canWrite)return;if(planBusy){planAgain=true;return}planBusy=true;
+ try{do{planAgain=false;await db.doc("plan/current").set(plan)}while(planAgain)}catch(e){fail(e)}planBusy=false}
+
+// ---- actions
+let undoFn=null,tt=0;
+function toast(msg,fn){$("tmsg").textContent=msg;undoFn=fn;$("tundo").hidden=!fn;$("toast").style.display="flex";clearTimeout(tt);tt=setTimeout(()=>{$("toast").style.display="none"},5000)}
+$("tundo").addEventListener("click",()=>{$("toast").style.display="none";if(undoFn)undoFn()});
+
+$("meals").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-a]");if(!b)return;
+ const meal=b.closest("[data-m]").dataset.m,t=today(),s=suggest(meal),a=b.dataset.a;
+ if(a==="next"){if(s.planned)swapSlot(t,meal);else{shuffle[meal]=(shuffle[meal]||0)+1;saveLocal();renderToday()}}
+ else if(a==="cook"&&s.d){days[t]={...(days[t]||{}),[meal]:{id:s.d.id,n:s.d.n,t:s.d.t,p:s.d.p,k:s.d.k||0}};writeDay(t);render();toast("Logged "+s.d.n,()=>{const o={...days[t]};delete o[meal];days[t]=o;writeDay(t);render()})}
+ else if(a==="uncook"){const prev=days[t][meal];const o={...days[t]};delete o[meal];days[t]=o;writeDay(t);render();toast("Removed from today",()=>{days[t]={...days[t],[meal]:prev};writeDay(t);render()})}
+ else if(a==="hide"&&s.d){const id=s.d.id;S={...S,skip:[...S.skip,id]};writeSettings();render();toast("Hidden "+s.d.n,()=>{S={...S,skip:S.skip.filter(x=>x!==id)};writeSettings();render()})}
+});
+$("week").addEventListener("click",e=>{const b=e.target.closest("[data-sw]");if(!b)return;const[d,m]=b.dataset.sw.split("|");swapSlot(d,m)});
+$("newplan").addEventListener("click",()=>{
+ const prev=plan;plan=makePlan(today());writePlan();render();
+ toast(prev?"New week plan made":"Week plan made",prev?()=>{plan=prev;writePlan();render()}:null);
+});
+$("toshop").addEventListener("click",()=>go("shop"));
+$("shop").parentElement.addEventListener("change",e=>{
+ const c=e.target.closest("[data-got]");if(!c||!plan)return;const k=c.dataset.got,g=new Set(plan.got||[]);
+ c.checked?g.add(k):g.delete(k);plan={...plan,got:[...g]};c.closest("label").classList.toggle("got",c.checked);writePlan();
+});
+$("shopall").addEventListener("change",renderShop);
+$("clearticks").addEventListener("click",()=>{if(!plan)return;const prev=plan.got;plan={...plan,got:[]};writePlan();renderShop();toast("Unticked all",()=>{plan={...plan,got:prev};writePlan();renderShop()})});
+$("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(shopText());toast("Shopping list copied")}catch(e){toast("Copy didn't work here; select the list and copy it instead")}});
+$("hist").addEventListener("click",e=>{
+ const b=e.target.closest("[data-rm]");if(!b)return;
+ const[d,k]=b.dataset.rm.split("|"),prev=days[d][k];const o={...days[d]};delete o[k];days[d]=o;writeDay(d);render();
+ toast("Entry removed",()=>{days[d]={...days[d],[k]:prev};writeDay(d);render()});
+});
+function setEx(list){S={...S,ex:list};writeSettings();render()}
+$("s-ex").addEventListener("click",e=>{const b=e.target.closest("[data-ex]");if(!b)return;const w=b.dataset.ex;setEx(S.ex.includes(w)?S.ex.filter(x=>x!==w):[...S.ex,w])});
+$("exf").addEventListener("submit",e=>{e.preventDefault();const w=$("ex-in").value.trim().toLowerCase();if(!w)return;$("ex-in").value="";if(!S.ex.includes(w))setEx([...S.ex,w]);toast("Excluded "+w)});
+document.addEventListener("change",e=>{
+ const c=e.target;
+ if(c.dataset.s){const key=c.dataset.s,v=key==="veg"?Number(c.value):c.value;const set=new Set(S[key]);c.checked?set.add(v):set.delete(v);S={...S,[key]:[...set]};writeSettings();renderToday();renderWeek();renderShop()}
+ if(c.id==="s-tp"||c.id==="s-tk"){const v=Math.max(0,Math.round(Number(c.value)||0));S={...S,[c.id==="s-tp"?"tp":"tk"]:v};writeSettings();renderToday();renderWeek()}
+ if(c.id==="s-meals"){S={...S,meals:Number(c.value)};writeSettings();render()}
+ if(c.id==="s-tifwk"){S={...S,tifWk:c.checked};writeSettings();renderToday();renderWeek()}
+ if(c.id==="s-win"){const v=Math.max(3,Math.min(60,Math.round(Number(c.value)||14)));S={...S,win:v};c.value=v;writeSettings();renderToday()}
+});
+$("q").addEventListener("input",renderAll);
+$("a-m").innerHTML=MEALS.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
+$("a-t").innerHTML=TYPES.map(([k,l])=>`<option value="${k}">${l}</option>`).join("");
+$("addf").addEventListener("submit",async e=>{
+ e.preventDefault();const n=$("a-n").value.trim();if(!n)return;
+ const d={id:"u"+Date.now().toString(36),n,m:$("a-m").value,t:$("a-t").value,c:$("a-c").value,p:Math.max(0,Math.min(100,Number($("a-p").value)||0)),k:Math.max(0,Math.min(2000,Number($("a-k").value)||0)),pk:$("a-pk").checked,h:$("a-h").value.trim(),i:$("a-i").value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,20)};
+ mine=[...mine,d];saveLocal();$("a-n").value="";$("a-h").value="";$("a-i").value="";render();toast("Added "+n);
+ if(db&&canWrite)try{await db.doc("dishes/"+d.id).set(d)}catch(err){fail(err)}
+});
+$("mine").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-del]");if(!b)return;const id=b.dataset.del;
+ mine=mine.filter(d=>d.id!==id);saveLocal();render();
+ if(db&&canWrite)try{await db.doc("dishes/"+id).delete()}catch(err){fail(err)}
+});
+$("hidden").addEventListener("click",e=>{const b=e.target.closest("[data-unhide]");if(!b)return;const id=b.dataset.unhide;S={...S,skip:S.skip.filter(x=>x!==id)};writeSettings();render()});
+
+// ---- views
+const V=["today","week","shop","history","settings"];
+function show(v){if(!V.includes(v))v="today";for(const x of V){$("p-"+x).hidden=x!==v;$("v-"+x).setAttribute("aria-pressed",x===v)}}
+function go(v){show(v);try{history.replaceState(null,"",v==="today"?location.pathname+location.search:"#"+v)}catch(e){}}
+for(const v of V)$("v-"+v).addEventListener("click",()=>go(v));
+window.addEventListener("hashchange",()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+
+// ---- boot
+loadLocal();render();
+let lastDay=today();
+setInterval(()=>{if(today()!==lastDay){lastDay=today();shuffle={};render()}},60000);
+
+(async()=>{
+ const timer=setTimeout(()=>{if(!ready)$("sync").textContent="Saved history can't be reached yet; showing this device's copy."},10000);
+ try{db=window.claude&&await window.claude.use("db")}catch(e){db=null}
+ if(!db){clearTimeout(timer);$("sync").textContent="Saved on this device only.";return}
+ try{const u=await window.claude.use("user");const w=u&&await u.can("data.write");if(w===false)canWrite=false}catch(e){}
+ const done=()=>{if(!ready){ready=true;clearTimeout(timer)}$("sync").textContent=canWrite?"Shared with everyone who opens this page.":"You can view this plan; only invited family can make changes."};
+ db.doc("settings/main").onSnapshot(s=>{if(s.exists){S={...DEF,...s.data()};saveLocal();render()}},()=>{});
+ db.doc("plan/current").onSnapshot(s=>{if(s.exists){plan=s.data();saveLocal();render()}},()=>{});
+ db.collection("dishes").onSnapshot(s=>{if(!s.metadata.fromCache||s.size){mine=s.docs.map(d=>d.data());saveLocal();render()}},()=>{});
+ db.collection("days").onSnapshot(s=>{
+  if(s.metadata.fromCache&&!s.size)return;
+  const o={};for(const d of s.docs)o[d.id]=d.data();
+  days=o;saveLocal();render();
+  if(!s.metadata.fromCache){done();if(canWrite)for(const id of Object.keys(o))if(daysBetween(id,today())>180)db.doc("days/"+id).delete().catch(()=>{})}
+ },()=>{clearTimeout(timer);$("sync").textContent="Saved history couldn't load; showing this device's copy."});
+})();
+}
+</script>
+</body>
+</html>

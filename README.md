@@ -1,0 +1,28 @@
+# What to cook today
+
+A single-page meal planner for a high-protein, fat-loss diet with Indian and Western home cooking. It suggests dishes for each meal so they don't repeat, fits them to a daily protein and calorie target, plans the whole week, and builds a shopping list from that week's plan.
+
+## Features
+
+- **Today:** one suggestion per meal, with buttons for *Cooked it*, *Another idea* and *Never suggest*. It also shows a running total of protein and calories against the day's target.
+- **Week plan:** seven days of meals with no dish repeated in the week. You can swap any slot.
+- **Shopping list:** built from the rest of the week's plan and grouped by aisle. Items can be ticked off, and *Copy list* copies the list to paste into WhatsApp or a notes app.
+- **No repeats:** a dish cooked in the last *N* days isn't suggested (14 by default). The same protein isn't suggested two days running for a meal.
+- **Settings:**
+  - daily protein and calorie targets
+  - meals per day (2 to 5)
+  - which meals are packed as a tiffin (only dishes that travel well), with an option to apply this on weekdays only
+  - foods to exclude, matched against ingredients
+  - allowed protein types and cuisines
+  - vegetarian weekdays
+  - your own dishes
+- About 80 built-in dishes, each with ingredients and rough protein and calorie estimates.
+
+## Running it
+
+It's one file, `index.html`, with no build step. Open it in a browser or host it anywhere static, such as GitHub Pages.
+
+- **Hosted as a Claude artifact:** history, the week plan and settings are shared live between everyone who opens the page.
+- **Anywhere else:** everything is saved in the browser's local storage on that device.
+
+Nutrition figures are rough estimates for one adult portion. They are not medical advice.
