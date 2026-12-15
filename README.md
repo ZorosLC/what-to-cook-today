@@ -10,9 +10,10 @@ A single-page meal planner for a high-protein, fat-loss diet with Indian and Wes
 - **Saving meals:** *Cooked it* opens a save step showing the recipe's ingredients, which you can edit to match what was actually made (amounts, swaps, extras), along with protein, calories, fiber and a note.
 - **History:** every logged meal is kept with no time limit. It has totals, search across dishes, ingredients and notes, the ingredients actually used, and Edit and Remove on each entry.
 - **No repeats:** a dish cooked in the last *N* days isn't suggested (14 by default). The same protein isn't suggested two days running for a meal.
+- **Portions sized to your target:** the protein part of a meal (chicken, fish, egg whites, paneer, tofu, soya) grows until the day reaches the protein target, and roti, rice or bread is halved when needed. Portions never grow past the calorie or carb limit. Recipes and the shopping list use the adjusted amounts.
 - **Top-up snacks:** when the day's meals fall short of the protein or fiber target, Today suggests up to two snacks to close the gap, and the week plan includes them (and the shopping list buys for them).
 - **Settings:**
-  - daily protein, calorie and fiber targets
+  - daily protein and fiber targets, plus calorie and carb limits
   - supplements you take every day (whey, psyllium, etc.), counted toward the targets
   - meals per day (2 to 5)
   - which meals are packed as a tiffin (only dishes that travel well), with an option to apply this on weekdays only
