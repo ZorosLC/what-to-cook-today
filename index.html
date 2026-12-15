@@ -131,6 +131,7 @@ dialog#ldlg[open]{display:flex;overflow:hidden}
 #lform{display:flex;flex-direction:column;width:100%;min-height:0}#lform .rhead{flex:none}#ltitle{outline:0}
 .x{flex:none;width:44px;padding:0;font-size:17px;line-height:1}
 .lbody{flex:1;min-height:0;overflow:auto;padding:16px 20px 20px}
+#lstat{margin:8px 2px 0}
 .lmac{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .lmac label{flex-direction:column;gap:0;min-height:0;padding:8px 4px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--mute);cursor:text}
 .lmac input[type=number]{min-height:34px;padding:0;border:0;background:none;text-align:center;font:700 24px/1 Outfit,sans-serif;appearance:textfield;-moz-appearance:textfield}.lmac input::-webkit-inner-spin-button{display:none}
@@ -377,6 +378,15 @@ footer.band{padding-block:14px}
      </form>
      <ul class="list" id="mine"></ul>
     </fieldset>
+    <fieldset><legend>Share with another device</legend>
+     <p class="note" style="margin:0 0 10px">Send a copy of your meal history, own dishes, settings and week plan, then open this app on the other device and receive it there. It adds to what's on that device; meals already logged there are kept. Also good as a backup.</p>
+     <div class="row" id="xbtns"><button type="button" id="xsend" class="go">Send a copy</button><button type="button" id="xcopy">Copy as text</button></div>
+     <h3 style="font-size:17px;margin:18px 0 4px">Receive</h3>
+     <label><input type="checkbox" id="xall" checked> Also use their settings and week plan</label>
+     <div class="row"><button type="button" id="xpick">Choose the file</button></div>
+     <input type="file" id="xfile" accept=".txt,.json,text/plain,application/json" hidden>
+     <form id="xform" class="row" style="margin-top:8px;flex-wrap:nowrap"><input type="text" id="xtext" placeholder="Or paste the copied text" aria-label="Paste the copied text" autocomplete="off"><button type="submit" style="flex:none">Receive</button></form>
+    </fieldset>
     <fieldset><legend>Hidden dishes</legend><ul class="list" id="hidden"></ul></fieldset>
     <fieldset><legend>Browse all dishes</legend>
      <input type="search" id="q" placeholder="Search dishes or ingredients" aria-label="Search dishes">
@@ -402,6 +412,7 @@ footer.band{padding-block:14px}
   <div class="rhead"><div><p id="lmeta" class="note" style="margin:0 0 4px"></p><h2 id="ltitle">Save meal</h2></div><button type="button" id="lclose" class="x" aria-label="Close without saving">✕</button></div>
   <div class="lbody">
    <div class="lmac"><label for="l-p"><input type="number" inputmode="numeric" id="l-p" min="0" max="300"><span>g protein</span></label><label for="l-c"><input type="number" inputmode="numeric" id="l-c" min="0" max="500"><span>g carbs</span></label><label for="l-k"><input type="number" inputmode="numeric" id="l-k" min="0" max="4000"><span>kcal</span></label><label for="l-f"><input type="number" inputmode="numeric" id="l-f" min="0" max="80"><span>g fiber</span></label></div>
+   <p id="lstat" class="note" role="status"></p>
    <div class="lhead"><h3>What went in</h3><button type="button" class="link" id="lreset">Reset</button></div>
    <ul id="l-ing"></ul>
    <button type="button" id="ladd">Add an ingredient</button>
@@ -412,6 +423,7 @@ footer.band{padding-block:14px}
 </dialog>
 
 <script src="recipes.js"></script>
+<script src="foods.js"></script>
 <script>
 {
 const MEALS=[["breakfast","Breakfast"],["mid","Mid-morning snack"],["lunch","Lunch"],["snack","Evening snack"],["dinner","Dinner"]];
@@ -543,13 +555,6 @@ const MORE=[
 ["Open paneer cucumber toast","snack","W","veg",14,"Wholegrain toast with green chutney, cucumber and paneer.","paneer|cucumber|wholegrain bread",220,1]
 ];
 MORE.forEach((r,j)=>BASE.push({id:"d"+(RAW.length+j),n:r[0],m:r[1],c:r[2]==="I"?"Indian":"Western",t:r[3],p:r[4],h:r[5],i:r[6].split("|"),k:r[7],pk:!!r[8]}));
-// approximate fiber (g) per portion, by dish number d0, d1, ...
-const FB=[6,4,5,7,3,7,6,5,8,7,2,6,9,5,7,3,4,9,4,5, 7,7,11,12,8,3,3,6,6,7,3,7,10,8,8,2,7,6,5,4,8,9,5,8, 5,3,5,5,4,4,4,4,10,3,9,5,4,4,4,4,10,6,5,3,4, 7,0,4,2,1,0,6,3,0,3,1,1,5,1,
- 6,8,6,3,6,3,7,5,10,2,4,11,6,9,4,3,3,5,4,7,6,4,3,1,6,5,0,1,1,3];
-// approximate carbs (g) per portion, same order
-const CB=[32,30,34,36,9,55,50,32,46,42,36,46,56,30,46,8,32,34,32,42, 54,74,82,84,52,50,14,54,66,64,58,52,74,56,54,12,26,44,34,44,30,62,32,46, 12,12,34,34,14,34,20,28,60,16,52,16,12,16,18,20,66,18,20,12,16, 26,1,24,13,7,4,22,22,9,18,6,6,14,5,
- 54,42,38,9,34,46,52,38,68,50,20,72,50,60,14,16,12,20,16,52,20,14,24,5,28,26,15,5,5,20];
-BASE.forEach(d=>{const n=Number(d.id.slice(1));d.f=FB[n]??3;d.cb=CB[n]??0});
 // the protein part of a dish can grow on its own: nutrition per step, and the most steps per meal. Order = what to grow first
 const GROW=[["chicken breast",/chicken/i,50,"g",11.5,55,0,0,3],["chicken mince",/mince/i,50,"g",10.5,65,0,0,3],["chicken",/chicken/i,50,"g",10.5,58,0,0,3],["fish",/fish|fillet/i,50,"g",10,50,0,0,3],["prawns",/prawns/i,50,"g",10,45,0,0,3],["tuna",/tuna/i,50,"g",12,55,0,0,2],
  ["soya granules",/soya/i,10,"g",5,34,3.3,1.3,2],["soya chunks",/soya/i,10,"g",5,34,3.3,1.3,2],["paneer",/paneer/i,50,"g",9,90,2.5,0,2],["tofu",/tofu/i,50,"g",7,62,1,.5,3],["eggs",null,2,"whites",7,34,.5,0,3],["Greek yogurt",/yogurt/i,50,"g",5,32,2,0,3]]
@@ -558,6 +563,9 @@ const GROW=[["chicken breast",/chicken/i,50,"g",11.5,55,0,0,3],["chicken mince",
 const STARCH={atta:[.12,3.4,.72,.1],rice:[.07,3.6,.78,.01],quinoa:[.14,3.7,.64,.07],pasta:[.13,3.5,.7,.06],bread:[3.5,75,14,2]};
 const SUP_PRESETS=[["Whey protein, 1 scoop",24,120,0,3],["Plant protein, 1 scoop",20,110,1,4],["Psyllium husk, 1 tsp",0,15,5,5],["Creatine, 5 g",0,0,0],["Fish oil, 1 capsule",0,10,0],["Multivitamin",0,0,0]];
 const RECIPES=window.RECIPES||[];
+const nutr=window.nutr||(()=>({v:{p:0,k:0,cb:0,f:0},status:"unknown",food:-1}));
+// every built-in dish gets its nutrition from its own recipe (foods.js has the per-100 g figures)
+if(window.nutr)BASE.forEach((d,i)=>{const t={p:0,k:0,cb:0,f:0};for(const l of(RECIPES[i]?.[0]||"").split("|")){const v=nutr(l).v;for(const x in t)t[x]+=v[x]}if(t.k)for(const x in t)d[x]=Math.round(t[x])});
 const recipeOf=d=>{const n=Number(String(d.id).slice(1)),r=String(d.id)[0]==="d"&&RECIPES[n];return r?{ing:r[0].split("|"),steps:r[1].split("|")}:{ing:d.i||[],steps:d.h?[d.h]:[]}};
 const CATS=[
  ["Meat, fish & eggs",["chicken","chicken breast","chicken mince","fish","prawns","tuna","eggs"]],
@@ -570,7 +578,7 @@ const PANTRY=["tamarind","sambar powder","biryani masala","peanuts","peanut butt
 const QTY={"chicken":[150,"g"],"chicken breast":[150,"g"],"chicken mince":[120,"g"],"fish":[150,"g"],"prawns":[150,"g"],"tuna":[100,"g"],"eggs":[2,"egg"],
 "paneer":[100,"g"],"curd":[150,"g"],"Greek yogurt":[150,"g"],"milk":[150,"ml"],"tofu":[120,"g"],
 "onion":[1,"onion"],"tomato":[1,"tomato"],"spinach":[100,"g"],"capsicum":[.5,"capsicum"],"cucumber":[.5,"cucumber"],"carrot":[.5,"carrot"],"peas":[50,"g"],"beans":[75,"g"],"broccoli":[100,"g"],"mushrooms":[75,"g"],"zucchini":[.5,"zucchini"],"cauliflower":[200,"g"],"cabbage":[75,"g"],"celery":[1,"stick"],"potato":[1,"potato"],"methi leaves":[.5,"bunch"],"drumstick and mixed veg":[100,"g"],"lettuce":[50,"g"],"avocado":[.5,"avocado"],"banana":[1,"banana"],"berries":[75,"g"],"lemon":[.5,"lemon"],"coriander":[.25,"bunch"],"mint":[.25,"bunch"],"green chilli":[1,"chilli"],"ginger":[10,"g"],"garlic":[3,"clove"],"curry leaves":[1,"sprig"],"edamame":[100,"g"],"moong sprouts":[75,"g"],
-"moong dal":[50,"g"],"whole green moong":[60,"g"],"toor dal":[50,"g"],"masoor dal":[50,"g"],"rajma":[60,"g"],"chickpeas":[60,"g"],"lobia":[60,"g"],"roasted chana":[40,"g"],"besan":[50,"g"],"sattu":[50,"g"],"soya chunks":[50,"g"],"soya granules":[50,"g"],"oats":[50,"g"],"poha":[50,"g"],"rice":[50,"g"],"brown rice":[50,"g"],"basmati rice":[60,"g"],"quinoa":[50,"g"],"whole-wheat atta":[60,"g"],"multigrain atta":[30,"g"],"wholegrain bread":[2,"slice"],"whole-wheat wraps":[1,"wrap"],"pita bread":[1,"pita"],"idli batter":[200,"g"],"dosa batter":[150,"g"],"makhana":[30,"g"],
+"moong dal":[50,"g"],"whole green moong":[60,"g"],"toor dal":[50,"g"],"masoor dal":[50,"g"],"rajma":[60,"g"],"chickpeas":[60,"g"],"lobia":[60,"g"],"roasted chana":[40,"g"],"besan":[50,"g"],"sattu":[50,"g"],"soya chunks":[50,"g"],"soya granules":[50,"g"],"oats":[50,"g"],"poha":[50,"g"],"rice":[50,"g"],"brown rice":[50,"g"],"basmati rice":[60,"g"],"quinoa":[50,"g"],"whole-wheat atta":[60,"g"],"multigrain atta":[30,"g"],"wholegrain bread":[2,"slice"],"whole-wheat wraps":[1,"wrap"],"pita bread":[1,"pita"],"idli batter":[150,"g"],"dosa batter":[150,"g"],"makhana":[30,"g"],
 "chana dal":[50,"g"],"bottle gourd":[150,"g"],"pasta":[50,"g"],"apple":[1,"apple"]};
 // dishes that use a different amount than the default
 const QO={d1:{eggs:3},d4:{eggs:3},d10:{eggs:1},d13:{eggs:3},d15:{eggs:4},d16:{eggs:1},d27:{eggs:3},d43:{eggs:1},d49:{eggs:5},d63:{eggs:3},d7:{tofu:80},d12:{"whole-wheat atta":40},d40:{paneer:60},d75:{paneer:80},d69:{paneer:80},
@@ -998,7 +1006,28 @@ const growAll=()=>document.querySelectorAll("#l-ing .nm").forEach(grow);
 const readIng=()=>[...document.querySelectorAll("#l-ing li")].map(li=>(li.querySelector(".amt").value.trim()+" "+li.querySelector(".nm").value.replace(/\s+/g," ").trim()).trim()).filter(Boolean).slice(0,40);
 const readMac=()=>Object.fromEntries([["p","p",300],["k","k",4000],["f","f",80],["c","cb",500]].map(([i,x,mx])=>[x,Math.max(0,Math.min(mx,Math.round(Number($("l-"+i).value)||0)))]));
 const logState=()=>JSON.stringify([readIng(),readMac()]);
-function fillLog(x){$("l-ing").innerHTML=x.ing.map(ingRow).join("");$("l-p").value=x.p||0;$("l-k").value=x.k||0;$("l-f").value=x.f||0;$("l-c").value=cbOf(x);growAll()}
+function fillLog(x){$("l-ing").innerHTML=x.ing.map(ingRow).join("");$("l-p").value=x.p||0;$("l-k").value=x.k||0;$("l-f").value=x.f||0;$("l-c").value=cbOf(x);
+ for(const[i,li]of[...$("l-ing").children].entries())li.was=nutr(x.ing[i]),li.txt=x.ing[i];
+ L.m={p:+x.p||0,k:+x.k||0,f:+x.f||0,cb:cbOf(x)};L.sum={p:0,k:0,f:0,cb:0};L.gone={p:0,k:0,f:0,cb:0};recount();growAll()}
+// nutrition follows the ingredients: add what each row changed by since the screen opened
+const MAC={p:"l-p",k:"l-k",f:"l-f",cb:"l-c"};
+function recount(){
+ const sum={...L.gone},odd=[],bare=[];
+ for(const li of $("l-ing").children){
+  const t=(li.querySelector(".amt").value.trim()+" "+li.querySelector(".nm").value.trim()).trim(),same=t===li.txt;
+  if(same)continue;
+  const was=li.was,now=nutr(t),label=li.querySelector(".nm").value.trim()||t;
+  // the recipe never said how much of this there was, so its share is already in the dish's figures
+  if(was&&was.status==="amount"&&was.food===now.food)continue;
+  if(t&&now.status==="unknown")odd.push(label);if(t&&now.status==="amount")bare.push(label);
+  for(const x in sum)sum[x]+=now.v[x]-(was?was.v[x]:0);
+ }
+ let moved=false;
+ for(const x in sum){const by=sum[x]-L.sum[x];if(Math.abs(by)>1e-6){moved=true;L.m[x]+=by;$(MAC[x]).value=Math.max(0,Math.round(L.m[x]))}}
+ L.sum=sum;
+ $("lstat").textContent=[bare.length?"Add an amount to count: "+bare.join(", ")+".":"",odd.length?"Not in the food list, so not counted: "+odd.join(", ")+". You can type the numbers above yourself.":""].filter(Boolean).join(" ")||(moved||Object.values(sum).some(v=>Math.abs(v)>.5)?"Updated to match your ingredients.":"These update when you change an ingredient.");
+}
+for(const x in MAC)$(MAC[x]).addEventListener("input",()=>{if(L)L.m[x]=Math.max(0,Number($(MAC[x]).value)||0)})
 function openLog(o){
  const x=o.isNew?null:days[o.date]?.[o.key],d=byId(o.id||x?.id)||x;if(!d)return;
  const it=o.isNew?itemAt(o.date+"|"+o.key):null,fresh={...(it?.v||d),ing:portionIng(d,it)};
@@ -1010,9 +1039,9 @@ function openLog(o){
  fillLog(x?{...logged(x),ing:x.ing||fresh.ing}:fresh);L.start=logState();
  dl.querySelector(".lbody").scrollTop=0;$("ltitle").tabIndex=-1;$("ltitle").focus({preventScroll:true});
 }
-$("l-ing").addEventListener("input",e=>{if(e.target.matches(".nm"))grow(e.target)});
+$("l-ing").addEventListener("input",e=>{if(e.target.matches(".nm"))grow(e.target);recount()});
 $("l-ing").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();e.target.blur()}});
-$("l-ing").addEventListener("click",e=>{const b=e.target.closest(".x");if(b)b.closest("li").remove()});
+$("l-ing").addEventListener("click",e=>{const b=e.target.closest(".x");if(!b)return;const li=b.closest("li");if(li.was)for(const x in L.gone)L.gone[x]-=li.was.v[x];li.remove();recount()});
 $("ladd").addEventListener("click",()=>{$("l-ing").insertAdjacentHTML("beforeend",ingRow(""));$("l-ing").lastElementChild.querySelector(".amt").focus()});
 addEventListener("resize",()=>{if($("ldlg").open)growAll()});
 $("lclose").addEventListener("click",()=>closeDlg($("ldlg")));
@@ -1022,7 +1051,7 @@ $("lform").addEventListener("submit",e=>{
  const d=L.d,ing=readIng(),note=$("l-note").value.trim().slice(0,200);
  // "edited" = changed from what the app suggested
  const edited=logState()!==L.start||!!note||!L.isNew&&!!days[L.date]?.[L.key]?.edited;
- const entry={id:d.id,n:d.n,t:d.t,...readMac(),ing,note,edited};
+ const entry={id:d.id,n:d.n,t:d.t,...readMac(),ing,note,edited,at:Date.now()};
  const {date,key,isNew}=L,prev=days[date]?.[key];
  days[date]={...(days[date]||{}),[key]:entry};writeDay(date);closeDlg($("ldlg"));render();
  toast((isNew?"Saved ":"Updated ")+entry.n,()=>{const o={...days[date]};if(prev)o[key]=prev;else delete o[key];days[date]=o;writeDay(date);render()});
@@ -1086,7 +1115,7 @@ $("supf").addEventListener("submit",e=>{e.preventDefault();const n=$("sp-n").val
 $("topup").addEventListener("click",e=>{
  const t=today(),a=e.target.closest("[data-tu]"),u=e.target.closest("[data-tun]");
  if(a){const d=byId(a.dataset.tu),k=XL.find(k=>!days[t]?.[k]);if(!d||!k)return;
-  days[t]={...(days[t]||{}),[k]:{id:d.id,n:d.n,t:d.t,p:d.p,k:d.k||0,f:d.f||0,cb:cbOf(d)}};writeDay(t);render();
+  days[t]={...(days[t]||{}),[k]:{id:d.id,n:d.n,t:d.t,p:d.p,k:d.k||0,f:d.f||0,cb:cbOf(d),at:Date.now()}};writeDay(t);render();
   toast("Logged "+d.n,()=>{const o={...days[t]};delete o[k];days[t]=o;writeDay(t);render()})}
  if(u){const k=u.dataset.tun,prev=days[t][k],o={...days[t]};delete o[k];days[t]=o;writeDay(t);render();
   toast("Removed",()=>{days[t]={...days[t],[k]:prev};writeDay(t);render()})}
@@ -1100,6 +1129,53 @@ function go(v){show(v);scrollTo(0,0);try{history.replaceState(null,"",v==="today
 for(const v of V)$("v-"+v).addEventListener("click",()=>go(v));
 window.addEventListener("hashchange",()=>show(location.hash.slice(1)));
 show(location.hash.slice(1));
+
+// ---- share with another device: a copy goes out as a text file, and is merged in on the other side
+const packData=()=>JSON.stringify({app:"cooktoday",v:1,sent:Date.now(),days,mine,S,plan});
+// anything received is rebuilt field by field, so a damaged or foreign file can't break the app
+function unpackData(text){
+ let o;try{o=JSON.parse(String(text).trim())}catch(e){throw new Error("That isn't a copy from this app. Make sure all of the text was pasted.")}
+ if(!o||o.app!=="cooktoday")throw new Error("That isn't a copy from this app.");
+ const num=(x,mx)=>Math.max(0,Math.min(mx,Number(x)||0)),str=(x,n)=>String(x??"").slice(0,n),isDate=d=>/^\d{4}-\d\d-\d\d$/.test(d),isId=x=>typeof x==="string"&&/^[\w-]{1,40}$/.test(x),arr=x=>Array.isArray(x)?x:[];
+ const type=t=>TYPES.some(x=>x[0]===t)?t:"veg",out={days:{},mine:[],S:null,plan:null};
+ for(const d of Object.keys(o.days||{}).filter(isDate))for(const[k]of ENTRY_KEYS){const x=o.days[d]?.[k];if(!isId(x?.id))continue;
+  const e={id:x.id,n:str(x.n,80),t:type(x.t),p:num(x.p,300),k:num(x.k,4000),f:num(x.f,80),note:str(x.note,200),edited:!!x.edited,at:num(x.at,1e14)};
+  if(x.cb!=null)e.cb=num(x.cb,500);if(Array.isArray(x.ing))e.ing=x.ing.slice(0,40).map(i=>str(i,160));(out.days[d]=out.days[d]||{})[k]=e}
+ for(const x of arr(o.mine).slice(0,500))if(isId(x?.id)&&x.id[0]==="u"&&x.n){const e={id:x.id,n:str(x.n,60),m:["breakfast","lunch","dinner","snack"].includes(x.m)?x.m:"lunch",t:type(x.t),c:x.c==="Western"?"Western":"Indian",p:num(x.p,100),k:num(x.k,2000),f:num(x.f,40),pk:x.pk!==false,h:str(x.h,160),i:arr(x.i).slice(0,20).map(i=>str(i,60))};if(x.cb!=null)e.cb=num(x.cb,300);out.mine.push(e)}
+ const q=o.S;if(q&&typeof q==="object")out.S={types:arr(q.types).filter(t=>TYPES.some(x=>x[0]===t)),cuis:arr(q.cuis).filter(c=>c==="Indian"||c==="Western"),veg:arr(q.veg).map(Number).filter(n=>n>=0&&n<7),win:Math.max(3,num(q.win||14,60)),skip:arr(q.skip).filter(isId),ex:arr(q.ex).slice(0,100).map(x=>str(x,40)).filter(Boolean),
+  tp:num(q.tp,400),tk:num(q.tk,6000),tc:num(q.tc,800),tf:num(q.tf,100),meals:PRESET[q.meals]?Number(q.meals):4,tif:arr(q.tif).filter(m=>MEALS.some(x=>x[0]===m)),tifWk:!!q.tifWk,ppl:Math.max(1,num(q.ppl,12)),sup:arr(q.sup).slice(0,30).map(x=>({n:str(x?.n,50),p:num(x?.p,100),k:num(x?.k,1000),f:num(x?.f,50),cb:num(x?.cb,200)}))};
+ const w=o.plan;if(w&&isDate(w.start)){out.plan={start:w.start,slots:{},got:arr(w.got).slice(0,200).map(x=>str(x,60))};for(const d of Object.keys(w.slots||{}).filter(isDate).slice(0,14)){out.plan.slots[d]={};for(const[m]of MEALS)if(isId(w.slots[d]?.[m]))out.plan.slots[d][m]=w.slots[d][m]}}
+ return out;
+}
+async function applyData(next,dates){
+ const gone=mine.filter(d=>!next.mine.some(x=>x.id===d.id)),fresh=next.mine.filter(d=>!mine.some(x=>x.id===d.id));
+ ({days,mine,S,plan}=next);saveLocal();render();
+ for(const d of dates)await writeDay(d);
+ if(db&&canWrite)try{for(const d of fresh)await db.doc("dishes/"+d.id).set(d);for(const d of gone)await db.doc("dishes/"+d.id).delete()}catch(e){fail(e)}
+ await writeSettings();if(plan)await writePlan();
+}
+function receive(text){
+ let o;try{o=unpackData(text)}catch(e){toast(e.message);return false}
+ const was={days,mine,S,plan},next={...was,days:{...days}},dates=[];let added=0,newer=0;
+ for(const d in o.days)for(const k in o.days[d]){const x=o.days[d][k],m=next.days[d]?.[k];
+  if(m&&(x.at||0)<=(m.at||0))continue;m?newer++:added++;
+  next.days[d]={...(next.days[d]||{}),[k]:x};if(!dates.includes(d))dates.push(d)}
+ const dishes=o.mine.filter(d=>!mine.some(x=>x.id===d.id));next.mine=[...mine,...dishes];
+ const all=$("xall").checked;if(all&&o.S)next.S={...DEF,...o.S};if(all&&o.plan)next.plan=o.plan;
+ applyData(next,dates);
+ toast([added+(added===1?" meal added":" meals added"),newer?newer+" updated":"",dishes.length?dishes.length+(dishes.length===1?" dish added":" dishes added"):"",all&&(o.S||o.plan)?"settings and plan copied":""].filter(Boolean).join(", "),()=>applyData(was,dates));
+ return true;
+}
+const framed=window.top!==window;$("xsend").hidden=framed;
+$("xsend").addEventListener("click",async()=>{
+ const name="cook-today-"+today()+".txt",f=new File([packData()],name,{type:"text/plain"});
+ if(navigator.canShare&&navigator.canShare({files:[f]})&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({files:[f],title:"Cook Today"});return}catch(e){if(e.name==="AbortError")return}}
+ const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast("Saved "+name+" to your downloads");
+});
+$("xcopy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(packData());toast("Copied. Paste it into Receive on the other device")}catch(e){toast("Copying isn't allowed here")}});
+$("xpick").addEventListener("click",()=>$("xfile").click());
+$("xfile").addEventListener("change",async()=>{const f=$("xfile").files[0];$("xfile").value="";if(!f)return;if(f.size>2e7){toast("That file is too big to be a copy from this app");return}receive(await f.text())});
+$("xform").addEventListener("submit",e=>{e.preventDefault();const t=$("xtext").value;if(t.trim()&&receive(t))$("xtext").value=""});
 
 // ---- phone layout: pick one day of the week, fold the settings sections
 $("wkstrip").addEventListener("click",e=>{const b=e.target.closest("[data-day]");if(!b)return;wkDay=b.dataset.day;
