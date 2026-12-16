@@ -74,7 +74,7 @@ fieldset{border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0
 legend{font-family:Outfit,sans-serif;font-weight:700;padding:0 6px}
 label{display:flex;gap:10px;align-items:center;min-height:44px}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--leaf);flex:none}
-input[type=text],input[type=number],select{min-height:44px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);width:100%}
+input[type=text],input[type=url],input[type=number],select{min-height:44px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--chip);color:var(--ink);width:100%}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 .row label{min-width:9em}
 .form{display:grid;gap:10px}
@@ -378,7 +378,23 @@ footer.band{padding-block:14px}
      </form>
      <ul class="list" id="mine"></ul>
     </fieldset>
-    <fieldset><legend>Share with another device</legend>
+    <fieldset id="syncbox"><legend>Automatic sync</legend>
+     <div id="yoff">
+      <p class="note" style="margin:0 0 12px">Keeps your phones up to date on their own: meals, week plan, shopping ticks, dishes and settings.</p>
+      <form id="yjoin" class="form"><label for="ycode">Joining? Paste the sync code from the other phone<input type="text" id="ycode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="cook1…"></label>
+       <p class="note" style="margin:0">This phone takes over the other phone's settings and week plan. Meals logged here are kept and added.</p>
+       <div><button class="go" type="submit">Join</button></div></form>
+      <form id="ymake" class="form" style="margin-top:20px"><label for="yurl">First phone? Enter your Firebase database address<input type="url" id="yurl" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…firebasedatabase.app"></label>
+       <div class="row"><button type="submit">Start sync</button></div>
+       <p class="note" style="margin:0"><a href="https://github.com/ZorosLC/what-to-cook-today/blob/main/SYNC.md" target="_blank" rel="noopener" style="color:inherit">How to set up the free database</a></p></form>
+     </div>
+     <div id="yon" hidden>
+      <p id="ystat" role="status" style="margin:0 0 10px"></p>
+      <p class="note" style="margin:0 0 12px">To add another phone, open this app there and paste the sync code under Automatic sync. Anyone with the code can see and change this plan, so send it only to family.</p>
+      <div class="row"><button type="button" class="go" id="yshare">Copy sync code</button><button type="button" id="ystop">Stop syncing here</button></div>
+     </div>
+    </fieldset>
+    <fieldset><legend>Send a copy or back up</legend>
      <p class="note" style="margin:0 0 10px">Send a copy of your meal history, own dishes, settings and week plan, then open this app on the other device and receive it there. It adds to what's on that device; meals already logged there are kept. Also good as a backup.</p>
      <div class="row" id="xbtns"><button type="button" id="xsend" class="go">Send a copy</button><button type="button" id="xcopy">Copy as text</button></div>
      <h3 style="font-size:17px;margin:18px 0 4px">Receive</h3>
@@ -600,7 +616,8 @@ let db=null,ready=false,canWrite=true;
 
 const LS="cookplan-v1";
 function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LS)||"null");if(o){S={...DEF,...o.S};days=o.days||{};mine=o.mine||[];plan=o.plan||null}const sh=JSON.parse(localStorage.getItem(LS+"-sh")||"null");if(sh&&sh.d===today())shuffle=sh.s||{}}catch(e){}}
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({S,days,mine,plan}));localStorage.setItem(LS+"-sh",JSON.stringify({d:today(),s:shuffle}))}catch(e){}}
+let onSave=()=>{};
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({S,days,mine,plan}));localStorage.setItem(LS+"-sh",JSON.stringify({d:today(),s:shuffle}))}catch(e){}onSave()}
 
 const allDishes=()=>BASE.concat(mine);
 const byId=id=>allDishes().find(d=>d.id===id);
@@ -1177,6 +1194,114 @@ $("xpick").addEventListener("click",()=>$("xfile").click());
 $("xfile").addEventListener("change",async()=>{const f=$("xfile").files[0];$("xfile").value="";if(!f)return;if(f.size>2e7){toast("That file is too big to be a copy from this app");return}receive(await f.text())});
 $("xform").addEventListener("submit",e=>{e.preventDefault();const t=$("xtext").value;if(t.trim()&&receive(t))$("xtext").value=""});
 
+// ---- automatic sync through the family's own Firebase Realtime Database (plain REST, no library)
+// Everything is split into small records, each {at: when it changed, j: its JSON, "" = deleted}. The newer record wins.
+// d_<date>_<meal> a logged meal · m_<id> an own dish · s settings · w week plan · g shopping ticks
+const YK=LS+"-sync";
+let Y=null,live=null,caughtUp=false,flushT=0,retryT=0,sending=false;
+try{Y=JSON.parse(localStorage.getItem(YK)||"null")}catch(e){}
+const saveY=()=>{try{Y?localStorage.setItem(YK,JSON.stringify(Y)):localStorage.removeItem(YK)}catch(e){}};
+const mark=j=>hash(j)+"."+j.length;
+function records(){
+ const r={};
+ for(const d in days)for(const[k]of ENTRY_KEYS)if(days[d]?.[k]?.id)r["d_"+d+"_"+k]=JSON.stringify(days[d][k]);
+ for(const d of mine)r["m_"+d.id]=JSON.stringify(d);
+ r.s=JSON.stringify(S);
+ if(plan){r.w=JSON.stringify({start:plan.start,slots:plan.slots});r.g=JSON.stringify({start:plan.start,got:plan.got||[]})}
+ return r;
+}
+const yUrl=()=>Y.url+"/plans/"+Y.code+".json";
+function yStatus(t){if(!Y)return;$("sync").textContent=t;$("ystat").textContent=t}
+function ySay(){yStatus(!caughtUp?(navigator.onLine===false?"Offline. Changes will sync when you're back online.":"Connecting to sync…"):Object.keys(Y.dirty).length?"Sending changes…":"In sync with your other phones.")}
+// called after every save: find what changed here and queue it
+onSave=()=>{
+ if(!Y)return;const r=records();let any=false;
+ for(const k of new Set([...Object.keys(r),...Object.keys(Y.h)])){
+  const m=k in r?mark(r[k]):"";if((Y.h[k]??"")===m)continue;
+  Y.h[k]=m;Y.at[k]=Math.max(Date.now(),(Y.at[k]||0)+1);Y.dirty[k]=1;any=true}
+ if(any){saveY();ySay();clearTimeout(flushT);flushT=setTimeout(flush,500)}
+};
+async function flush(){
+ const ks=Object.keys(Y?.dirty||{});if(!ks.length||!caughtUp||sending)return;
+ sending=true;const me=Y,r=records(),body={},sent={};
+ for(const k of ks.slice(0,400)){sent[k]=Y.at[k];body[k]={at:Y.at[k],j:r[k]??""}}
+ let ok=false;try{const a=await fetch(yUrl(),{method:"PATCH",body:JSON.stringify(body)});ok=a.ok;if(!ok)yRefused(a.status)}catch(e){}
+ sending=false;if(Y!==me)return;
+ if(ok){for(const k in sent)if(Y.at[k]===sent[k])delete Y.dirty[k];saveY();ySay();if(Object.keys(Y.dirty).length)flush()}
+ else{clearTimeout(retryT);retryT=setTimeout(flush,15000)}
+}
+const yRefused=c=>{if(c===401||c===403)yStatus("The database refused the connection. Check that its rules match the setup steps.");else if(c===404)yStatus("That database can't be found. Check the address.")};
+// take in records from the other phones; anything older than what's here is ignored
+function takeIn(map){
+ const got={};let back=false;
+ for(const k in map||{}){
+  const x=map[k];if(!/^(d_\d{4}-\d\d-\d\d_[a-z]\w{0,12}|m_[\w-]{1,40}|[swg])$/.test(k)||!x||typeof x.at!=="number"||typeof x.j!=="string")continue;
+  const here=Y.at[k]||0;
+  if(x.at>here)got[k]=x;else if(x.at<here&&!Y.dirty[k]){Y.dirty[k]=1;back=true}
+ }
+ const ks=Object.keys(got);
+ if(ks.length){
+  const bag={app:"cooktoday",days:{},mine:[],S:null,plan:null};let ticks=null;
+  for(const k of ks){let v;try{v=got[k].j?JSON.parse(got[k].j):null}catch(e){v=null}got[k].v=v;if(!v)continue;
+   if(k[0]==="d"){const[,d,m]=k.split("_");(bag.days[d]=bag.days[d]||{})[m]=v}else if(k[0]==="m")bag.mine.push(v);else if(k==="s")bag.S=v;else if(k==="w")bag.plan={...v,got:plan?.start===v.start?plan.got:[]};else ticks=v}
+  const o=unpackData(JSON.stringify(bag)),nd={...days};let nm=mine;
+  for(const k of ks){
+   if(k[0]==="d"){const[,d,m]=k.split("_"),day={...(nd[d]||{})};if(!got[k].j)delete day[m];else if(o.days[d]?.[m])day[m]=o.days[d][m];if(Object.keys(day).length)nd[d]=day;else delete nd[d]}
+   else if(k[0]==="m"){const id=k.slice(2),n=o.mine.find(x=>x.id===id),i=nm.findIndex(x=>x.id===id);if(!got[k].j)nm=nm.filter(x=>x.id!==id);else if(n)nm=i<0?[...nm,n]:nm.map(x=>x.id===id?n:x)}
+  }
+  days=nd;mine=nm;if(o.S)S={...DEF,...o.S};if(o.plan)plan=o.plan;
+  if(ticks&&plan&&ticks.start===plan.start&&Array.isArray(ticks.got))plan={...plan,got:ticks.got.slice(0,200).map(x=>String(x).slice(0,60))};
+  const r=records();for(const k of ks){Y.at[k]=got[k].at;Y.h[k]=k in r?mark(r[k]):"";delete Y.dirty[k]}
+  saveY();saveLocal();render();
+ }
+ if(back)saveY();
+}
+function startSync(){
+ stopLive();$("yoff").hidden=!!Y;$("yon").hidden=!Y;if(!Y)return;
+ ySay();const me=live=new EventSource(yUrl());
+ const on=e=>{if(me!==live)return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(!m)return;
+  const p=String(m.path||"/").replace(/^\//,"");
+  if(!p){takeIn(m.data);if(e.type==="put"){caughtUp=true;flush()}}else if(!p.includes("/")&&m.data)takeIn({[p]:m.data});
+  ySay()};
+ me.addEventListener("put",on);me.addEventListener("patch",on);
+ const bad=()=>{if(me!==live)return;me.close();live=null;caughtUp=false;yStatus("The database refused the connection. Check that its rules match the setup steps.")};
+ me.addEventListener("cancel",bad);me.addEventListener("auth_revoked",bad);
+ me.onerror=()=>{if(me!==live)return;caughtUp=false;ySay();if(me.readyState===2){live=null;clearTimeout(retryT);retryT=setTimeout(startSync,20000);if(navigator.onLine!==false)fetch(yUrl()+"?shallow=true").then(a=>{if(!a.ok)yRefused(a.status)}).catch(()=>{})}};
+}
+function stopLive(){if(live)live.close();live=null;caughtUp=false;clearTimeout(retryT)}
+// phones pause pages in the background: reconnect when the app is opened again
+document.addEventListener("visibilitychange",()=>{if(!Y)return;if(document.visibilityState==="visible")startSync();else if(caughtUp)flush()});
+addEventListener("online",()=>{if(Y)startSync()});addEventListener("offline",()=>{if(Y){caughtUp=false;ySay()}});
+// the sync code carries the database address and a long random key that acts as the password
+const b64=t=>btoa(t).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+function dbAddress(t){
+ let u;try{u=new URL(/^https?:/.test(t.trim())?t.trim():"https://"+t.trim())}catch(e){return null}
+ const local=location.hostname==="localhost"&&u.hostname==="localhost";
+ return local||u.protocol==="https:"&&/\.(firebaseio\.com|firebasedatabase\.app)$/.test(u.hostname)?u.origin:null;
+}
+function readCode(t){const m=String(t).match(/cook1\.([\w-]+)\.([\w-]{24,64})/);if(!m)return null;let u;try{u=dbAddress(atob(m[1].replace(/-/g,"+").replace(/_/g,"/")))}catch(e){}return u?{url:u,code:m[2]}:null}
+// "first" phone: everything here is the starting point. Joining phone: the other phone's version wins, what's only here is added.
+function link(url,code,first){
+ Y={url,code,at:{},h:{},dirty:{}};const r=records(),now=Date.now();
+ for(const k in r){let t=1;if(k[0]==="d"){const[,d,m]=k.split("_");t=days[d][m].at||1}Y.h[k]=mark(r[k]);Y.at[k]=first?now:t;Y.dirty[k]=1}
+ saveY();startSync();
+}
+const busy=(f,on)=>{for(const b of f.querySelectorAll("button"))b.disabled=on};
+async function probe(url,code){let a;try{a=await fetch(url+"/plans/"+code+".json?shallow=true")}catch(e){throw new Error("Can't reach that database. Check the address and your internet connection.")}
+ if(a.status===401||a.status===403)throw new Error("The database is there, but its rules aren't set up yet. Do the rules step in the guide.");
+ if(!a.ok)throw new Error("No database answers at that address. Copy it again from the Firebase page.");return a.json()}
+$("ymake").addEventListener("submit",async e=>{e.preventDefault();const u=dbAddress($("yurl").value);
+ if(!u){toast("That should be the https address ending in firebasedatabase.app or firebaseio.com");return}
+ const code=b64(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24))));busy(e.target,true);
+ try{await probe(u,code);link(u,code,true);toast("Sync is on. Copy the code for the other phone")}catch(x){toast(x.message)}busy(e.target,false)});
+$("yjoin").addEventListener("submit",async e=>{e.preventDefault();const c=readCode($("ycode").value);
+ if(!c){toast("That isn't a full sync code. Copy it again from the other phone");return}busy(e.target,true);
+ try{if(!await probe(c.url,c.code))throw new Error("Nothing is saved under that code yet. Open the app on the first phone, then try again.");link(c.url,c.code,false);$("ycode").value="";toast("Joined. This phone is now in sync")}catch(x){toast(x.message)}busy(e.target,false)});
+$("yshare").addEventListener("click",async()=>{const c="cook1."+b64(Y.url)+"."+Y.code;
+ try{await navigator.clipboard.writeText(c);toast("Sync code copied. Send it to the other phone")}catch(e){$("ystat").textContent=c;toast("Select the code above and copy it")}});
+$("ystop").addEventListener("click",()=>{const was=Y;stopLive();Y=null;saveY();startSync();$("sync").textContent="Saved on this device only.";toast("Sync stopped here. Nothing was deleted",()=>{Y=was;saveY();onSave();startSync()})});
+if(framed)$("syncbox").hidden=true;
+
 // ---- phone layout: pick one day of the week, fold the settings sections
 $("wkstrip").addEventListener("click",e=>{const b=e.target.closest("[data-day]");if(!b)return;wkDay=b.dataset.day;
  for(const x of $("wkstrip").children)x.setAttribute("aria-pressed",x===b);
@@ -1195,14 +1320,14 @@ try{if("serviceWorker" in navigator&&location.protocol.startsWith("http")&&locat
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
 
 // ---- boot
-loadLocal();render();
+loadLocal();render();startSync();
 let lastDay=today();
 setInterval(()=>{if(today()!==lastDay){lastDay=today();shuffle={};render()}},60000);
 
 (async()=>{
  const timer=setTimeout(()=>{if(!ready)$("sync").textContent="Saved history can't be reached yet; showing this device's copy."},10000);
  try{db=window.claude&&await window.claude.use("db")}catch(e){db=null}
- if(!db){clearTimeout(timer);$("sync").textContent="Saved on this device only.";return}
+ if(!db){clearTimeout(timer);if(!Y)$("sync").textContent="Saved on this device only.";return}
  try{const u=await window.claude.use("user");const w=u&&await u.can("data.write");if(w===false)canWrite=false}catch(e){}
  const done=()=>{if(!ready){ready=true;clearTimeout(timer)}$("sync").textContent=canWrite?"Shared with everyone who opens this page.":"You can view this plan; only invited family can make changes."};
  db.doc("settings/main").onSnapshot(s=>{if(s.exists){S={...DEF,...s.data()};saveLocal();render()}},()=>{});

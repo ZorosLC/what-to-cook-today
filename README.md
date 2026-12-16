@@ -9,7 +9,8 @@ A single-page meal planner for a high-protein, fat-loss diet with Indian and Wes
 - **Shopping list:** the total quantity of every ingredient needed for the whole week's plan (for example "chicken 1.2 kg, eggs 18, onion 9"), scaled by the number of portions per meal and grouped by aisle. Items can be ticked off, and *Copy list* copies the list to paste into WhatsApp or a notes app.
 - **Saving meals:** *Cooked it* opens a save step showing the recipe's ingredients, which you can edit to match what was actually made (amounts, swaps, extras), along with protein, calories, fiber and a note.
 - **Live nutrition:** protein, carbs, calories and fiber update as ingredients are changed, using the food table in `foods.js`. Dish figures are calculated from their own recipes with the same table.
-- **Share with another device:** Settings can send a copy of everything as a small text file and merge it in on another device. It also works as a backup. This is a copy, not a live sync.
+- **Automatic sync:** optional, through your own free Firebase database. See [SYNC.md](SYNC.md). The database address and key stay in the sync code on your phones, not in this repository.
+- **Send a copy or back up:** Settings can send a copy of everything as a small text file and merge it in on another device. It also works as a backup. This is a copy, not a live sync.
 - **History:** every logged meal is kept with no time limit. It has totals, search across dishes, ingredients and notes, the ingredients actually used, and Edit and Remove on each entry.
 - **No repeats:** a dish cooked in the last *N* days isn't suggested (14 by default). The same protein isn't suggested two days running for a meal.
 - **Portions sized to your target:** the protein part of a meal (chicken, fish, egg whites, paneer, tofu, soya) grows until the day reaches the protein target, and roti, rice or bread is halved when needed. Portions never grow past the calorie or carb limit. Recipes and the shopping list use the adjusted amounts.
@@ -39,6 +40,6 @@ It then opens full-screen like a normal app and works offline. Data is saved on 
 The app is `index.html`, with recipes in `recipes.js` and ingredient nutrition in `foods.js`. There is no build step. Open it in a browser or host it anywhere static, such as GitHub Pages.
 
 - **Hosted as a Claude artifact:** history, the week plan and settings are shared live between everyone who opens the page.
-- **Anywhere else:** everything is saved in the browser's local storage on that device.
+- **Anywhere else:** everything is saved in the browser's local storage on that device, and shared with other devices if automatic sync is on.
 
 Nutrition figures are rough estimates for one adult portion. They are not medical advice.
