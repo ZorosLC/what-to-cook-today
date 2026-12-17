@@ -24,7 +24,7 @@ A single-page meal planner for a high-protein, fat-loss diet with Indian and Wes
   - allowed protein types and cuisines
   - vegetarian weekdays
   - your own dishes
-- About 110 built-in dishes, each with a full recipe (ingredients with quantities that scale by portions, and step-by-step method) plus rough protein and calorie estimates.
+- More than 190 built-in dishes, each with a full recipe (ingredients with quantities that scale by portions, and step-by-step method) plus rough protein and calorie estimates.
 
 ## Install the app
 
@@ -37,7 +37,7 @@ It then opens full-screen like a normal app and works offline. Data is saved on 
 
 ## Running it
 
-The app is `index.html`, with recipes in `recipes.js` and ingredient nutrition in `foods.js`. There is no build step. Open it in a browser or host it anywhere static, such as GitHub Pages.
+The app is `index.html`, with recipes in `recipes.js` and ingredient nutrition in `foods.js`, and most of the newer dishes in `dishes.js`. There is no build step. Open it in a browser or host it anywhere static, such as GitHub Pages.
 
 - **Hosted as a Claude artifact:** history, the week plan and settings are shared live between everyone who opens the page.
 - **Anywhere else:** everything is saved in the browser's local storage on that device, and shared with other devices if automatic sync is on.

@@ -1,6 +1,6 @@
 // Network-first so updates show up right away; falls back to cache when offline.
-const CACHE = 'cooktoday-v8';
-const ASSETS = ['./', './index.html', './recipes.js', './foods.js', './manifest.json', './icons/icon.svg', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'cooktoday-v9';
+const ASSETS = ['./', './index.html', './recipes.js', './foods.js', './dishes.js', './manifest.json', './icons/icon.svg', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));

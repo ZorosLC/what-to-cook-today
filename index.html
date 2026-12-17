@@ -440,6 +440,7 @@ footer.band{padding-block:14px}
 
 <script src="recipes.js"></script>
 <script src="foods.js"></script>
+<script src="dishes.js"></script>
 <script>
 {
 const MEALS=[["breakfast","Breakfast"],["mid","Mid-morning snack"],["lunch","Lunch"],["snack","Evening snack"],["dinner","Dinner"]];
@@ -579,27 +580,34 @@ const GROW=[["chicken breast",/chicken/i,50,"g",11.5,55,0,0,3],["chicken mince",
 const STARCH={atta:[.12,3.4,.72,.1],rice:[.07,3.6,.78,.01],quinoa:[.14,3.7,.64,.07],pasta:[.13,3.5,.7,.06],bread:[3.5,75,14,2]};
 const SUP_PRESETS=[["Whey protein, 1 scoop",24,120,0,3],["Plant protein, 1 scoop",20,110,1,4],["Psyllium husk, 1 tsp",0,15,5,5],["Creatine, 5 g",0,0,0],["Fish oil, 1 capsule",0,10,0],["Multivitamin",0,0,0]];
 const RECIPES=window.RECIPES||[];
+// the bigger protein-first collection (dishes.js): recipe, shopping amounts and all in one entry
+const XQ={};
+(window.DISHES||[]).forEach(r=>{
+ const id="d"+BASE.length,i=r[5].split("|").map(x=>{const[n,q]=x.split(":");if(q)(XQ[id]=XQ[id]||{})[n]=Number(q);return n});
+ RECIPES[BASE.length]=[r[7],r[8]];BASE.push({id,n:r[0],m:r[1],c:r[2]==="I"?"Indian":"Western",t:r[3],p:0,h:r[4],i,k:0,pk:!!r[6]});
+});
 const nutr=window.nutr||(()=>({v:{p:0,k:0,cb:0,f:0},status:"unknown",food:-1}));
 // every built-in dish gets its nutrition from its own recipe (foods.js has the per-100 g figures)
 if(window.nutr)BASE.forEach((d,i)=>{const t={p:0,k:0,cb:0,f:0};for(const l of(RECIPES[i]?.[0]||"").split("|")){const v=nutr(l).v;for(const x in t)t[x]+=v[x]}if(t.k)for(const x in t)d[x]=Math.round(t[x])});
 const recipeOf=d=>{const n=Number(String(d.id).slice(1)),r=String(d.id)[0]==="d"&&RECIPES[n];return r?{ing:r[0].split("|"),steps:r[1].split("|")}:{ing:d.i||[],steps:d.h?[d.h]:[]}};
 const CATS=[
  ["Meat, fish & eggs",["chicken","chicken breast","chicken mince","fish","prawns","tuna","eggs"]],
- ["Dairy & tofu",["paneer","curd","Greek yogurt","milk","tofu"]],
+ ["Dairy & tofu",["cheese","whey protein","paneer","curd","Greek yogurt","milk","tofu"]],
  ["Vegetables & fruit",["onion","tomato","spinach","capsicum","cucumber","carrot","peas","beans","broccoli","mushrooms","zucchini","cauliflower","cabbage","celery","potato","methi leaves","drumstick and mixed veg","lettuce","avocado","banana","berries","lemon","coriander","mint","green chilli","ginger","garlic","curry leaves","edamame","moong sprouts","bottle gourd","apple"]],
- ["Grains, dals & beans",["moong dal","whole green moong","toor dal","masoor dal","rajma","chickpeas","lobia","roasted chana","besan","sattu","soya chunks","soya granules","oats","poha","rice","brown rice","basmati rice","quinoa","whole-wheat atta","multigrain atta","wholegrain bread","whole-wheat wraps","pita bread","idli batter","dosa batter","makhana","chana dal","pasta"]]
+ ["Grains, dals & beans",["broken wheat","semolina","ragi flour","kala chana","moong dal","whole green moong","toor dal","masoor dal","rajma","chickpeas","lobia","roasted chana","besan","sattu","soya chunks","soya granules","oats","poha","rice","brown rice","basmati rice","quinoa","whole-wheat atta","multigrain atta","wholegrain bread","whole-wheat wraps","pita bread","idli batter","dosa batter","makhana","chana dal","pasta"]]
 ];
-const PANTRY=["tamarind","sambar powder","biryani masala","peanuts","peanut butter","chia seeds","sesame seeds","olive oil","soy sauce","mustard","oregano","coconut milk"];
+const PANTRY=["tamarind","sambar powder","biryani masala","peanuts","peanut butter","chia seeds","sesame seeds","olive oil","soy sauce","mustard","oregano","coconut milk","coffee"];
 // rough amount of each ingredient for one portion: [amount, unit]
 const QTY={"chicken":[150,"g"],"chicken breast":[150,"g"],"chicken mince":[120,"g"],"fish":[150,"g"],"prawns":[150,"g"],"tuna":[100,"g"],"eggs":[2,"egg"],
 "paneer":[100,"g"],"curd":[150,"g"],"Greek yogurt":[150,"g"],"milk":[150,"ml"],"tofu":[120,"g"],
 "onion":[1,"onion"],"tomato":[1,"tomato"],"spinach":[100,"g"],"capsicum":[.5,"capsicum"],"cucumber":[.5,"cucumber"],"carrot":[.5,"carrot"],"peas":[50,"g"],"beans":[75,"g"],"broccoli":[100,"g"],"mushrooms":[75,"g"],"zucchini":[.5,"zucchini"],"cauliflower":[200,"g"],"cabbage":[75,"g"],"celery":[1,"stick"],"potato":[1,"potato"],"methi leaves":[.5,"bunch"],"drumstick and mixed veg":[100,"g"],"lettuce":[50,"g"],"avocado":[.5,"avocado"],"banana":[1,"banana"],"berries":[75,"g"],"lemon":[.5,"lemon"],"coriander":[.25,"bunch"],"mint":[.25,"bunch"],"green chilli":[1,"chilli"],"ginger":[10,"g"],"garlic":[3,"clove"],"curry leaves":[1,"sprig"],"edamame":[100,"g"],"moong sprouts":[75,"g"],
 "moong dal":[50,"g"],"whole green moong":[60,"g"],"toor dal":[50,"g"],"masoor dal":[50,"g"],"rajma":[60,"g"],"chickpeas":[60,"g"],"lobia":[60,"g"],"roasted chana":[40,"g"],"besan":[50,"g"],"sattu":[50,"g"],"soya chunks":[50,"g"],"soya granules":[50,"g"],"oats":[50,"g"],"poha":[50,"g"],"rice":[50,"g"],"brown rice":[50,"g"],"basmati rice":[60,"g"],"quinoa":[50,"g"],"whole-wheat atta":[60,"g"],"multigrain atta":[30,"g"],"wholegrain bread":[2,"slice"],"whole-wheat wraps":[1,"wrap"],"pita bread":[1,"pita"],"idli batter":[150,"g"],"dosa batter":[150,"g"],"makhana":[30,"g"],
-"chana dal":[50,"g"],"bottle gourd":[150,"g"],"pasta":[50,"g"],"apple":[1,"apple"]};
+"whey protein":[30,"g"],"broken wheat":[35,"g"],"semolina":[25,"g"],"ragi flour":[20,"g"],"kala chana":[40,"g"],"cheese":[15,"g"],"chana dal":[50,"g"],"bottle gourd":[150,"g"],"pasta":[50,"g"],"apple":[1,"apple"]};
 // dishes that use a different amount than the default
 const QO={d1:{eggs:3},d4:{eggs:3},d10:{eggs:1},d13:{eggs:3},d15:{eggs:4},d16:{eggs:1},d27:{eggs:3},d43:{eggs:1},d49:{eggs:5},d63:{eggs:3},d7:{tofu:80},d12:{"whole-wheat atta":40},d40:{paneer:60},d75:{paneer:80},d69:{paneer:80},
 d79:{"whole-wheat atta":60,paneer:80},d80:{paneer:60},d82:{eggs:3},d84:{"chicken breast":80},d86:{paneer:100},d90:{"chicken breast":120},d96:{eggs:3},d46:{"whole-wheat atta":30},d49:{"whole-wheat atta":30},d54:{"whole-wheat atta":30},d101:{"moong dal":40},d103:{chickpeas:40},d106:{chicken:60},d107:{tofu:80},d108:{paneer:80}};
-const COMMON_EX=["prawns","fish","tuna","mushrooms","paneer","tofu","soya","peanuts","eggs","rajma","chickpeas","besan","coconut milk","avocado","brinjal","capsicum"];
+Object.assign(QO,XQ);
+const COMMON_EX=["whey protein","prawns","fish","tuna","mushrooms","paneer","tofu","soya","peanuts","eggs","rajma","chickpeas","besan","coconut milk","avocado","brinjal","capsicum"];
 const DEF={types:["veg","egg","chicken","fish"],cuis:["Indian","Western"],veg:[],win:14,skip:[],ex:[],tp:110,tk:1800,meals:4,tif:[],tifWk:true,ppl:1,tf:25,tc:150,sup:[]};
 
 const $=id=>document.getElementById(id);
@@ -754,13 +762,16 @@ function tunePlan(slots){
  }
  return Object.fromEntries(dates.map(d=>[d,Object.fromEntries(Object.entries(D[d]).map(([m,x])=>[m,x.id]))]));
 }
+const seen={}; // dishes already offered for a slot, so Swap keeps moving on to new ones
 function swapSlot(date,meal){
  const inPlan=new Set();for(const d in plan.slots)for(const m in plan.slots[d])inPlan.add(plan.slots[d][m]);
  let P=pool(meal,date,prevTypeOf(meal,date)).filter(x=>!inPlan.has(x.d.id));
  if(!P.length)P=pool(meal,date).filter(x=>x.d.id!==plan.slots[date]?.[meal]);
  if(!P.length){toast("No other dish fits the rules for this slot");return false}
  P.sort((a,b)=>b.w-a.w);
- const pick=P[Math.floor(Math.random()*Math.min(P.length,6))];
+ const was=seen[date+meal]=seen[date+meal]||new Set();was.add(plan.slots[date]?.[meal]);
+ let top=P.slice(0,15).filter(x=>!was.has(x.d.id));if(!top.length){was.clear();was.add(plan.slots[date]?.[meal]);top=P.slice(0,15)}
+ const pick=top[Math.floor(Math.random()*Math.min(top.length,5))];was.add(pick.d.id);
  const before={...plan.slots[date]};
  plan={...plan,slots:{...plan.slots,[date]:{...plan.slots[date],[meal]:pick.d.id}}};
  writePlan();render();
