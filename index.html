@@ -763,20 +763,39 @@ function tunePlan(slots){
  return Object.fromEntries(dates.map(d=>[d,Object.fromEntries(Object.entries(D[d]).map(([m,x])=>[m,x.id]))]));
 }
 const seen={}; // dishes already offered for a slot, so Swap keeps moving on to new ones
-function swapSlot(date,meal){
+function pickFor(date,meal){
  const inPlan=new Set();for(const d in plan.slots)for(const m in plan.slots[d])inPlan.add(plan.slots[d][m]);
  let P=pool(meal,date,prevTypeOf(meal,date)).filter(x=>!inPlan.has(x.d.id));
  if(!P.length)P=pool(meal,date).filter(x=>x.d.id!==plan.slots[date]?.[meal]);
- if(!P.length){toast("No other dish fits the rules for this slot");return false}
+ if(!P.length)return null;
  P.sort((a,b)=>b.w-a.w);
  const was=seen[date+meal]=seen[date+meal]||new Set();was.add(plan.slots[date]?.[meal]);
  let top=P.slice(0,15).filter(x=>!was.has(x.d.id));if(!top.length){was.clear();was.add(plan.slots[date]?.[meal]);top=P.slice(0,15)}
  const pick=top[Math.floor(Math.random()*Math.min(top.length,5))];was.add(pick.d.id);
+ return pick.d;
+}
+function swapSlot(date,meal){
+ const d=pickFor(date,meal);
+ if(!d){toast("No other dish fits the rules for this slot");return false}
  const before={...plan.slots[date]};
- plan={...plan,slots:{...plan.slots,[date]:{...plan.slots[date],[meal]:pick.d.id}}};
+ plan={...plan,slots:{...plan.slots,[date]:{...plan.slots[date],[meal]:d.id}}};
  writePlan();render();
- toast("Swapped in "+pick.d.n,()=>{plan={...plan,slots:{...plan.slots,[date]:before}};writePlan();render()});
+ toast("Swapped in "+d.n,()=>{plan={...plan,slots:{...plan.slots,[date]:before}};writePlan();render()});
  return true;
+}
+// hide a dish for good, and refill every meal still to come that was going to use it
+function neverSuggest(id){
+ const x=byId(id);if(!x)return;
+ const had=S.skip.includes(id),t=today(),was=[];let got=null;
+ const put=(d,m,v)=>{const o={...plan.slots[d]};if(v)o[m]=v;else delete o[m];plan={...plan,slots:{...plan.slots,[d]:o}}};
+ if(!had)S={...S,skip:[...S.skip,id]};
+ if(plan)for(const d of weekDates())if(d>=t)for(const m of Object.keys(plan.slots[d]||{}))
+  if(plan.slots[d][m]===id&&!days[d]?.[m]){got=pickFor(d,m);put(d,m,got?.id);was.push([d,m,got?.id])}
+ writeSettings();if(was.length)writePlan();render();
+ toast(`Won't suggest ${x.n} again`+(was.length===1&&got?`. Swapped in ${got.n}`:""),()=>{
+  if(!had)S={...S,skip:S.skip.filter(i=>i!==id)};
+  let back=false;for(const[d,m,n]of was)if(plan?.slots[d]&&plan.slots[d][m]===n){put(d,m,id);back=true}
+  writeSettings();if(back)writePlan();render()});
 }
 
 // ---- today
@@ -860,13 +879,13 @@ function renderWeek(){
  const t=today();
  if(!plan){$("wklead").textContent="No plan yet. Make one and every meal for seven days is filled in, with no dish twice.";$("week").innerHTML="";$("wkstrip").innerHTML="";return}
  const dates=weekDates();renderStrip(dates,t);
- $("wklead").textContent=`${fmt(dates[0],{day:"numeric",month:"short"})} to ${fmt(dates[6],{day:"numeric",month:"short"})}. No dish appears twice in the week. Tap Swap to change one.`;
+ $("wklead").textContent=`${fmt(dates[0],{day:"numeric",month:"short"})} to ${fmt(dates[6],{day:"numeric",month:"short"})}. No dish appears twice in the week. Tap Swap to change one, or Never suggest to hide a dish for good.`;
  const am=activeMeals(),wk=calcWeek();$("week").style.setProperty("--n",am.length);
  $("week").innerHTML=dates.map(date=>{
   const vday=S.veg.includes(parse(date).getDay()),day=wk[date];
   const cells=am.map(([m,l])=>{const o=day.items.find(o=>o.m===m),c=o?.done,d=o?.v;
     if(!d)return`<div class="slot"><small>${l}</small><strong>Nothing fits</strong>${date>=t?`<button class="link sw" data-sw="${date}|${m}">Try again</button>`:""}</div>`;
-    return`<div class="slot ${esc(d.t)}${c?" done":""}"><small>${l}${isTiffin(m,date)?" · tiffin":""} · ${esc(d.p)} g</small><strong>${esc(d.n)}</strong>${o.say?`<small class="por">${esc(o.say)}</small>`:""}<div class="row" style="gap:2px 12px"><button class="link sw" data-rc="${esc(d.id)}" data-at="${date}|${m}">Recipe</button>${c?`<small style="align-self:center">Cooked</small>`:date>=t?`<button class="link sw" data-sw="${date}|${m}" aria-label="Swap ${l} on ${fmt(date,{weekday:"long"})}">Swap</button>`:""}</div></div>`}).join("");
+    return`<div class="slot ${esc(d.t)}${c?" done":""}"><small>${l}${isTiffin(m,date)?" · tiffin":""} · ${esc(d.p)} g</small><strong>${esc(d.n)}</strong>${o.say?`<small class="por">${esc(o.say)}</small>`:""}<div class="row" style="gap:2px 12px"><button class="link sw" data-rc="${esc(d.id)}" data-at="${date}|${m}">Recipe</button>${c?`<small style="align-self:center">Cooked</small>`:date>=t?`<button class="link sw" data-sw="${date}|${m}" aria-label="Swap ${l} on ${fmt(date,{weekday:"long"})}">Swap</button><button class="link sw" data-nv="${esc(d.id)}" aria-label="Never suggest ${esc(d.n)}">Never suggest</button>`:""}</div></div>`}).join("");
   const xs=[...day.had.map(h=>h.d),...day.tops],tt=day.full;
   const tops=xs.length?`<div class="wtop">Top-up: ${xs.map(d=>`<button class="link sw" data-rc="${esc(d.id)}">${esc(d.n)}</button>`).join(" · ")}</div>`:"";
   return`<div class="wday${date===t?" now":""}${date===wkDay?" sel":""}" data-date="${date}"><b>${fmt(date,{weekday:"short"})}<span>${fmt(date,{day:"numeric",month:"short"})}${vday?" · veg day":""}</span><span>${Math.round(tt.p)} g protein · ${Math.round(tt.cb)} g carbs · ${Math.round(tt.k)} kcal · ${Math.round(tt.f)} g fiber</span></b>${cells}${tops}</div>`}).join("");
@@ -995,7 +1014,7 @@ $("meals").addEventListener("click",e=>{
  if(a==="next"){if(s.planned)swapSlot(t,meal);else{shuffle[meal]=(shuffle[meal]||0)+1;saveLocal();renderToday()}}
  else if(a==="cook"&&s.d){openLog({date:t,key:meal,id:s.d.id,isNew:true})}
  else if(a==="uncook"){const prev=days[t][meal];const o={...days[t]};delete o[meal];days[t]=o;writeDay(t);render();toast("Removed from today",()=>{days[t]={...days[t],[meal]:prev};writeDay(t);render()})}
- else if(a==="hide"&&s.d){const id=s.d.id;S={...S,skip:[...S.skip,id]};writeSettings();render();toast("Hidden "+s.d.n,()=>{S={...S,skip:S.skip.filter(x=>x!==id)};writeSettings();render()})}
+ else if(a==="hide"&&s.d)neverSuggest(s.d.id);
 });
 // ---- recipe view: scales a leading amount ("150 g", "1/2 onion", "3–4") by portions
 let rId=null,rAt=null;
@@ -1088,7 +1107,7 @@ $("hist").addEventListener("click",e=>{const b=e.target.closest("[data-ed]");if(
 $("hq").addEventListener("input",()=>{hShow=30;renderHistory()});
 $("hmore").addEventListener("click",()=>{hShow+=30;renderHistory()});
 
-$("week").addEventListener("click",e=>{const b=e.target.closest("[data-sw]");if(!b)return;const[d,m]=b.dataset.sw.split("|");swapSlot(d,m)});
+$("week").addEventListener("click",e=>{const v=e.target.closest("[data-nv]");if(v)return neverSuggest(v.dataset.nv);const b=e.target.closest("[data-sw]");if(!b)return;const[d,m]=b.dataset.sw.split("|");swapSlot(d,m)});
 $("newplan").addEventListener("click",()=>{
  const prev=plan;plan=makePlan(today());writePlan();render();
  toast(prev?"New week plan made":"Week plan made",prev?()=>{plan=prev;writePlan();render()}:null);

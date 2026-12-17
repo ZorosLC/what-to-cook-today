@@ -5,7 +5,7 @@ A single-page meal planner for a high-protein, fat-loss diet with Indian and Wes
 ## Features
 
 - **Today:** one suggestion per meal, with buttons for *Cooked it*, *Another idea* and *Never suggest*. It also shows a running total of protein and calories against the day's target.
-- **Week plan:** seven days of meals with no dish repeated in the week. You can swap any slot.
+- **Week plan:** seven days of meals with no dish repeated in the week. You can swap any slot, or tap *Never suggest* to hide a dish for good and have another take its place.
 - **Shopping list:** the total quantity of every ingredient needed for the whole week's plan (for example "chicken 1.2 kg, eggs 18, onion 9"), scaled by the number of portions per meal and grouped by aisle. Items can be ticked off, and *Copy list* copies the list to paste into WhatsApp or a notes app.
 - **Saving meals:** *Cooked it* opens a save step showing the recipe's ingredients, which you can edit to match what was actually made (amounts, swaps, extras), along with protein, calories, fiber and a note.
 - **Live nutrition:** protein, carbs, calories and fiber update as ingredients are changed, using the food table in `foods.js`. Dish figures are calculated from their own recipes with the same table.
