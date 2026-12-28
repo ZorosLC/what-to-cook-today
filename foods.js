@@ -19,10 +19,10 @@ window.FOODS = [
 [/soy(a)? sauce/, 8, 55, 5, 0, 0, 16],
 [/sweet potato/, 1.6, 86, 20, 3, 130, 15],
 [/spring onion/, 1.8, 32, 7, 2.6, 15, 6],
-[/cooked.*(rajma|chickpeas?|chana|chole|lobia|beans)|(rajma|chickpeas?|chana|chole|lobia).*(boiled|cooked|canned)/, 8.9, 150, 26, 7.5, 0, 10],
+[/(cooked|boiled|canned).*(rajma|chickpeas?|chana|chole|lobia|beans)|(rajma|chickpeas?|chana|chole|lobia).*(boiled|cooked|canned)/, 8.9, 150, 26, 7.5, 0, 10],
 [/(rajma|chickpeas?) \(boiled/, 8.9, 150, 26, 7.5, 0, 10],
-[/cooked.*(dal|lentil)/, 7, 105, 17, 5, 0, 15],
-[/cooked.*rice/, 2.7, 130, 28, .4, 0, 11],
+[/(cooked|boiled).*(dal|lentil)/, 7, 105, 17, 5, 0, 15],
+[/(cooked|boiled).*rice/, 2.7, 130, 28, .4, 0, 11],
 [/cauliflower rice/, 1.9, 25, 5, 2, 0, 8],
 [/protein powder|whey|plant protein/, 78, 395, 10, 2, 30, 8],
 // meat, fish, eggs

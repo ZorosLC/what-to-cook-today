@@ -593,16 +593,16 @@ const recipeOf=d=>{const n=Number(String(d.id).slice(1)),r=String(d.id)[0]==="d"
 const CATS=[
  ["Meat, fish & eggs",["chicken","chicken breast","chicken mince","fish","prawns","tuna","eggs"]],
  ["Dairy & tofu",["cheese","whey protein","paneer","curd","Greek yogurt","milk","tofu"]],
- ["Vegetables & fruit",["onion","tomato","spinach","capsicum","cucumber","carrot","peas","beans","broccoli","mushrooms","zucchini","cauliflower","cabbage","celery","potato","methi leaves","drumstick and mixed veg","lettuce","avocado","banana","berries","lemon","coriander","mint","green chilli","ginger","garlic","curry leaves","edamame","moong sprouts","bottle gourd","apple"]],
- ["Grains, dals & beans",["broken wheat","semolina","ragi flour","kala chana","moong dal","whole green moong","toor dal","masoor dal","rajma","chickpeas","lobia","roasted chana","besan","sattu","soya chunks","soya granules","oats","poha","rice","brown rice","basmati rice","quinoa","whole-wheat atta","multigrain atta","wholegrain bread","whole-wheat wraps","pita bread","idli batter","dosa batter","makhana","chana dal","pasta"]]
+ ["Vegetables & fruit",["onion","tomato","spinach","capsicum","cucumber","carrot","peas","beans","broccoli","mushrooms","zucchini","cauliflower","cabbage","celery","potato","methi leaves","drumstick and mixed veg","lettuce","avocado","banana","berries","lemon","coriander","mint","green chilli","ginger","garlic","curry leaves","edamame","moong sprouts","bottle gourd","apple","mixed vegetables","sweet corn","spring onion","okra","brinjal","papaya"]],
+ ["Grains, dals & beans",["broken wheat","semolina","ragi flour","kala chana","moong dal","whole green moong","toor dal","masoor dal","rajma","chickpeas","lobia","roasted chana","besan","sattu","soya chunks","soya granules","oats","poha","rice","brown rice","basmati rice","quinoa","whole-wheat atta","multigrain atta","wholegrain bread","whole-wheat wraps","pita bread","idli batter","dosa batter","makhana","chana dal","pasta","noodles"]]
 ];
-const PANTRY=["tamarind","sambar powder","biryani masala","peanuts","peanut butter","chia seeds","sesame seeds","olive oil","soy sauce","mustard","oregano","coconut milk","coffee"];
+const PANTRY=["tamarind","sambar powder","biryani masala","peanuts","peanut butter","chia seeds","sesame seeds","olive oil","soy sauce","mustard","oregano","coconut milk","coffee","coconut","almonds"];
 // rough amount of each ingredient for one portion: [amount, unit]
 const QTY={"chicken":[150,"g"],"chicken breast":[150,"g"],"chicken mince":[120,"g"],"fish":[150,"g"],"prawns":[150,"g"],"tuna":[100,"g"],"eggs":[2,"egg"],
 "paneer":[100,"g"],"curd":[150,"g"],"Greek yogurt":[150,"g"],"milk":[150,"ml"],"tofu":[120,"g"],
 "onion":[1,"onion"],"tomato":[1,"tomato"],"spinach":[100,"g"],"capsicum":[.5,"capsicum"],"cucumber":[.5,"cucumber"],"carrot":[.5,"carrot"],"peas":[50,"g"],"beans":[75,"g"],"broccoli":[100,"g"],"mushrooms":[75,"g"],"zucchini":[.5,"zucchini"],"cauliflower":[200,"g"],"cabbage":[75,"g"],"celery":[1,"stick"],"potato":[1,"potato"],"methi leaves":[.5,"bunch"],"drumstick and mixed veg":[100,"g"],"lettuce":[50,"g"],"avocado":[.5,"avocado"],"banana":[1,"banana"],"berries":[75,"g"],"lemon":[.5,"lemon"],"coriander":[.25,"bunch"],"mint":[.25,"bunch"],"green chilli":[1,"chilli"],"ginger":[10,"g"],"garlic":[3,"clove"],"curry leaves":[1,"sprig"],"edamame":[100,"g"],"moong sprouts":[75,"g"],
 "moong dal":[50,"g"],"whole green moong":[60,"g"],"toor dal":[50,"g"],"masoor dal":[50,"g"],"rajma":[60,"g"],"chickpeas":[60,"g"],"lobia":[60,"g"],"roasted chana":[40,"g"],"besan":[50,"g"],"sattu":[50,"g"],"soya chunks":[50,"g"],"soya granules":[50,"g"],"oats":[50,"g"],"poha":[50,"g"],"rice":[50,"g"],"brown rice":[50,"g"],"basmati rice":[60,"g"],"quinoa":[50,"g"],"whole-wheat atta":[60,"g"],"multigrain atta":[30,"g"],"wholegrain bread":[2,"slice"],"whole-wheat wraps":[1,"wrap"],"pita bread":[1,"pita"],"idli batter":[150,"g"],"dosa batter":[150,"g"],"makhana":[30,"g"],
-"whey protein":[30,"g"],"broken wheat":[35,"g"],"semolina":[25,"g"],"ragi flour":[20,"g"],"kala chana":[40,"g"],"cheese":[15,"g"],"chana dal":[50,"g"],"bottle gourd":[150,"g"],"pasta":[50,"g"],"apple":[1,"apple"]};
+"whey protein":[30,"g"],"broken wheat":[35,"g"],"semolina":[25,"g"],"ragi flour":[20,"g"],"kala chana":[40,"g"],"cheese":[15,"g"],"chana dal":[50,"g"],"bottle gourd":[150,"g"],"pasta":[50,"g"],"apple":[1,"apple"],"mixed vegetables":[100,"g"],"sweet corn":[50,"g"],"spring onion":[2,"stalk"],"okra":[100,"g"],"brinjal":[150,"g"],"papaya":[100,"g"],"noodles":[50,"g"]};
 // dishes that use a different amount than the default
 const QO={d1:{eggs:3},d4:{eggs:3},d10:{eggs:1},d13:{eggs:3},d15:{eggs:4},d16:{eggs:1},d27:{eggs:3},d43:{eggs:1},d49:{eggs:5},d63:{eggs:3},d7:{tofu:80},d12:{"whole-wheat atta":40},d40:{paneer:60},d75:{paneer:80},d69:{paneer:80},
 d79:{"whole-wheat atta":60,paneer:80},d80:{paneer:60},d82:{eggs:3},d84:{"chicken breast":80},d86:{paneer:100},d90:{"chicken breast":120},d96:{eggs:3},d46:{"whole-wheat atta":30},d49:{"whole-wheat atta":30},d54:{"whole-wheat atta":30},d101:{"moong dal":40},d103:{chickpeas:40},d106:{chicken:60},d107:{tofu:80},d108:{paneer:80}};
@@ -629,7 +629,7 @@ function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({S,days,mine,pla
 
 const allDishes=()=>BASE.concat(mine);
 const byId=id=>allDishes().find(d=>d.id===id);
-const excluded=d=>S.ex.some(w=>{w=w.toLowerCase();return d.n.toLowerCase().includes(w)||(d.i||[]).some(x=>x.toLowerCase().includes(w))});
+const excluded=d=>S.ex.some(w=>{w=w.toLowerCase();if(w==="peanuts")w="peanut";return d.n.toLowerCase().includes(w)||(d.i||[]).some(x=>x.toLowerCase().includes(w))});
 const activeMeals=()=>{const a=PRESET[S.meals]||PRESET[4];return MEALS.filter(([k])=>a.includes(k))};
 const isTiffin=(meal,date)=>S.tif.includes(meal)&&!(S.tifWk&&[0,6].includes(parse(date).getDay()));
 const allowed=(d,date,meal)=>S.types.includes(d.t)&&S.cuis.includes(d.c)&&!S.skip.includes(d.id)&&!excluded(d)&&!(S.veg.includes(parse(date).getDay())&&(d.t==="chicken"||d.t==="fish"))&&!(meal&&isTiffin(meal,date)&&d.pk===false);
@@ -912,7 +912,7 @@ function amt(e){
  if(!e.u)return e.n+(e.n>1?" meals' worth":" meal's worth");
  const q=e.q;
  if(e.u==="g"||e.u==="ml"){const big=e.u==="g"?"kg":"litre";if(q>=1000)return(Math.ceil(q/100)/10)+" "+big;return Math.max(50,Math.ceil(q/50)*50)+" "+e.u}
- const n=Math.ceil(q-1e-9),pl={bunch:"bunches",slice:"slices",clove:"cloves",sprig:"sprigs",stick:"sticks"};
+ const n=Math.ceil(q-1e-9),pl={bunch:"bunches",slice:"slices",clove:"cloves",sprig:"sprigs",stick:"sticks",stalk:"stalks"};
  return pl[e.u]?n+" "+(n===1?e.u:pl[e.u]):String(n);
 }
 function catOf(k){const l=k.toLowerCase();if(PANTRY.some(p=>p.toLowerCase()===l))return"pantry";for(const[c,arr]of CATS)if(arr.some(a=>a.toLowerCase()===l))return c;return"Other"}
